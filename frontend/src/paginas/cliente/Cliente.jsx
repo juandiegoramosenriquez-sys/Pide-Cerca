@@ -5,7 +5,7 @@ import { api } from '../../api'
 import { useAviso } from '../../contexto/Aviso'
 import { useSesion } from '../../contexto/Sesion'
 import { Marco } from '../../componentes/Marco'
-import { notificarSistema, sonarAviso } from '../../util/sonido'
+import { notificarSistema, pedirPermisoNotificaciones, sonarAviso } from '../../util/sonido'
 import { soles } from '../../util/formato'
 import { useAjustes } from '../../util/ajustes'
 
@@ -116,9 +116,10 @@ export default function ClienteArea() {
 
   async function alternarFavorito(negocioId) {
     const es = favoritos.includes(negocioId)
+    if (!es) pedirPermisoNotificaciones()
     try {
       setFavoritos(await api(`/favoritos/${negocioId}`, { metodo: es ? 'DELETE' : 'PUT' }))
-      mostrar(es ? 'Quitado de tus favoritos' : 'Agregado a tus favoritos')
+      mostrar(es ? 'Quitado de tus favoritos' : 'En tus favoritos. Te avisaremos cuando abra')
     } catch (e) {
       mostrar(e.message)
     }
@@ -161,13 +162,17 @@ export default function ClienteArea() {
         rol="cliente"
         enlaces={enlaces}
         titulo="PideCerca"
+        angosto={!(ruta === '/' || ruta.startsWith('/puesto'))}
         sub={`Hola, ${usuario?.nombre || ''}`}
         extra={
           verBarraCarrito && (
             <button className="barra-carrito" onClick={() => navegar('/carrito')}>
               <span className="fila">
                 <ShoppingBag size={22} />
-                Ver carrito · {cantidad}
+                Ver carrito ·{' '}
+                <b key={cantidad} className="salto">
+                  {cantidad}
+                </b>
               </span>
               <span>{soles(total)}</span>
             </button>

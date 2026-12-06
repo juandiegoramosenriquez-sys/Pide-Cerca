@@ -3,6 +3,7 @@ import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { ArrowLeft, Download, Send } from 'lucide-react'
 import { api, descargar } from '../../api'
 import { useAviso } from '../../contexto/Aviso'
+import { VerCaptura } from '../../componentes/CapturaPago'
 import { BotonCarga, Cargando, Confirmar, Error, Estado, Vacio } from '../../componentes/Ui'
 import { fechaCompleta, iniciales, soles } from '../../util/formato'
 
@@ -279,6 +280,7 @@ function SeccionReclamos() {
   const { contar } = useOutletContext() || {}
   const { datos, error, cargar } = useCarga('/admin/reclamos')
   const [respuestas, setRespuestas] = useState({})
+  const [capturaDe, setCapturaDe] = useState(null)
 
   async function resolver(r) {
     try {
@@ -312,6 +314,11 @@ function SeccionReclamos() {
               {r.pedidoId ? ` · pedido #${r.pedidoId}` : ''}
             </span>
             <p>{r.mensaje}</p>
+            {r.tipo === 'PAGO' && r.pedidoId && (
+              <button className="boton secundario chico" style={{ alignSelf: 'flex-start' }} onClick={() => setCapturaDe(r.pedidoId)}>
+                Ver captura del pago
+              </button>
+            )}
             <textarea
               placeholder="Tu respuesta (opcional)"
               value={respuestas[r.id] || ''}
@@ -324,6 +331,7 @@ function SeccionReclamos() {
           </div>
         ))}
       </section>
+      {capturaDe && <VerCaptura pedidoId={capturaDe} alCerrar={() => setCapturaDe(null)} />}
       {resueltos.length > 0 && (
         <section className="columna">
           <h2>Resueltos</h2>

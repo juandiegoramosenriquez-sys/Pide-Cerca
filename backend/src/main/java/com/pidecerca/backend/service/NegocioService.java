@@ -27,6 +27,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.EnumSet;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -44,6 +45,7 @@ public class NegocioService {
     private final CalificacionRepository calificacionRepository;
 
     private static final ZoneId ZONA = ZoneId.of("America/Lima");
+    private final AvisoFavoritoService avisoFavoritoService;
 
     public NegocioService(
             NegocioRepository negocioRepository,
@@ -51,7 +53,9 @@ public class NegocioService {
             PedidoRepository pedidoRepository,
             ProductoRepository productoRepository,
             AuthService authService,
-            CalificacionRepository calificacionRepository) {
+            CalificacionRepository calificacionRepository,
+            AvisoFavoritoService avisoFavoritoService) {
+        this.avisoFavoritoService = avisoFavoritoService;
 
         this.calificacionRepository = calificacionRepository;
         this.negocioRepository = negocioRepository;
@@ -319,6 +323,10 @@ public class NegocioService {
             }
             negocio.setFechaCambioNombre(LocalDateTime.now());
         }
+        if (Boolean.FALSE.equals(datos.getAbierto()) && Boolean.TRUE.equals(negocio.getAbierto())) {
+            exigirSinPedidosEnCurso(negocio);
+        }
+
         copiarDatos(datos, negocio);
 
         if (datos.getAbierto() != null) {
@@ -340,6 +348,14 @@ public class NegocioService {
             throw ApiException.prohibido("Tu negocio está deshabilitado por el administrador");
         }
 
+        if (abierto && !Boolean.TRUE.equals(negocio.getAbierto())) {
+            avisoFavoritoService.avisarApertura(negocio);
+        }
+
+        if (!abierto) {
+            exigirSinPedidosEnCurso(negocio);
+        }
+
         negocio.setAbierto(abierto);
         negocio.setMotivoCierre(null);
         negocio.setAbiertoPorHorario(false);
@@ -356,6 +372,21 @@ public class NegocioService {
         }
 
         return negocioRepository.save(negocio);
+    }
+
+    private void exigirSinPedidosEnCurso(Negocio negocio) {
+        long enCurso = pedidoRepository.countByNegocioIdAndEstadoIn(negocio.getId(), EnumSet.of(
+                EstadoPedido.PENDIENTE,
+                EstadoPedido.ESPERANDO_PAGO,
+                EstadoPedido.ACEPTADO,
+                EstadoPedido.EN_PREPARACION,
+                EstadoPedido.LISTO_PARA_RECOGER));
+
+        if (enCurso > 0) {
+            throw ApiException.conflicto(enCurso == 1
+                    ? "No puedes cerrar: tienes 1 pedido en curso. Entrégalo o recházalo primero"
+                    : "No puedes cerrar: tienes " + enCurso + " pedidos en curso. Entrégalos o recházalos primero");
+        }
     }
 
     public void cerrarAutomatico(Negocio negocio, String motivo) {
@@ -519,6 +550,7 @@ public class NegocioService {
                 if (conectada && !ventana.equals(negocio.getCerradoManualFecha())) {
                     negocio.setAbierto(true);
                     negocio.setAbiertoPorHorario(true);
+                    avisoFavoritoService.avisarApertura(negocio);
                     negocio.setMotivoCierre(null);
                     negocio.setUltimaConexion(LocalDateTime.now());
                     negocio.setPedidosSinResponder(0);

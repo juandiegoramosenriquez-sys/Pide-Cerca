@@ -6,6 +6,7 @@ import org.hibernate.type.SqlTypes;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 
@@ -47,12 +48,26 @@ public class Pedido {
 
     private LocalDateTime fechaPagoObservado;
 
+    private Boolean tieneCaptura = false;
+
+    @Column(length = 60)
+    @JsonIgnore
+    private String pagoNombre;
+
+    @Column(length = 20)
+    @JsonIgnore
+    private String pagoNumero;
+
     private String notas;
 
     @Column(length = 4)
     private String codigo;
 
     private String motivoCancelacion;
+
+    private Integer minutosCaminando;
+
+    private LocalDateTime fechaAvisoSalida;
 
     @ManyToOne
     @JoinColumn(name = "usuario_id")
@@ -72,6 +87,22 @@ public class Pedido {
     @OneToOne(mappedBy = "pedido")
     @JsonIgnoreProperties({"pedido"})
     private Pago pago;
+
+    public Integer getMinutosCaminando() {
+        return minutosCaminando;
+    }
+
+    public void setMinutosCaminando(Integer minutosCaminando) {
+        this.minutosCaminando = minutosCaminando;
+    }
+
+    public LocalDateTime getFechaAvisoSalida() {
+        return fechaAvisoSalida;
+    }
+
+    public void setFechaAvisoSalida(LocalDateTime fechaAvisoSalida) {
+        this.fechaAvisoSalida = fechaAvisoSalida;
+    }
 
     public Pedido() {
     }
@@ -171,6 +202,30 @@ public class Pedido {
         this.fechaAvisoPago = fechaAvisoPago;
     }
 
+    public String getPagoNombre() {
+        return pagoNombre;
+    }
+
+    public void setPagoNombre(String pagoNombre) {
+        this.pagoNombre = pagoNombre;
+    }
+
+    public String getPagoNumero() {
+        return pagoNumero;
+    }
+
+    public void setPagoNumero(String pagoNumero) {
+        this.pagoNumero = pagoNumero;
+    }
+
+    public Boolean getTieneCaptura() {
+        return tieneCaptura != null && tieneCaptura;
+    }
+
+    public void setTieneCaptura(Boolean tieneCaptura) {
+        this.tieneCaptura = tieneCaptura;
+    }
+
     public String getReferenciaPago() {
         return referenciaPago;
     }
@@ -209,14 +264,39 @@ public class Pedido {
         if (!admin && !dueno) {
             return null;
         }
-        String numero = negocio.numeroDe(pago.getMetodo());
         java.util.Map<String, Object> datos = new java.util.LinkedHashMap<>();
         datos.put("metodo", pago.getMetodo());
-        datos.put("numero", numero);
-        datos.put("nombre", negocio.getNombreCobro());
+        datos.put("numero", numeroDePago());
+        datos.put("nombre", nombreDePago());
         datos.put("verificado", negocio.getCobrosVerificados());
         datos.put("monto", total);
         return datos;
+    }
+
+    private String numeroDePago() {
+        return pagoNumero != null ? pagoNumero : negocio.numeroDe(pago.getMetodo());
+    }
+
+    private String nombreDePago() {
+        return pagoNombre != null ? pagoNombre : negocio.getNombreCobro();
+    }
+
+    public java.util.Map<String, Object> getComprobante() {
+        if (referenciaPago == null || pago == null || negocio == null) {
+            return null;
+        }
+        java.util.Map<String, Object> datos = new java.util.LinkedHashMap<>();
+        datos.put("metodo", pago.getMetodo());
+        datos.put("nombre", nombreDePago());
+        datos.put("numero", numeroDePago());
+        datos.put("monto", total);
+        datos.put("referencia", referenciaPago);
+        datos.put("fecha", fechaAvisoPago);
+        return datos;
+    }
+
+    public boolean isPideCodigo() {
+        return codigo != null;
     }
 
     public String codigoReal() {

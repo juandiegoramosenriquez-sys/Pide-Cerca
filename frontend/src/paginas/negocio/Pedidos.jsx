@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Check, Clock, Loader2, Plus, StickyNote } from 'lucide-react'
+import { Check, Clock, Image as IconoImagen, Loader2, Plus, StickyNote } from 'lucide-react'
 import { api } from '../../api'
 import { useAviso } from '../../contexto/Aviso'
+import CapturaPago, { VerCaptura } from '../../componentes/CapturaPago'
 import Cuenta from '../../componentes/Cuenta'
 import { Cargando, Confirmar, Estado, Modal, Vacio } from '../../componentes/Ui'
 import { ESTADOS, METODOS, avance, haceCuanto, minutosRestantes, nombreCorto, soles } from '../../util/formato'
@@ -26,9 +27,9 @@ function useAhora() {
 }
 
 function useEsMovil() {
-  const [movil, setMovil] = useState(() => window.innerWidth <= 860)
+  const [movil, setMovil] = useState(() => window.innerWidth < 1100)
   useEffect(() => {
-    const cambio = () => setMovil(window.innerWidth <= 860)
+    const cambio = () => setMovil(window.innerWidth < 1100)
     window.addEventListener('resize', cambio)
     return () => window.removeEventListener('resize', cambio)
   }, [])
@@ -44,6 +45,7 @@ function TarjetaPedido({ pedido, ahora }) {
   const [motivo, setMotivo] = useState(MOTIVOS[0])
   const [codigo, setCodigo] = useState('')
   const [confirmandoPago, setConfirmandoPago] = useState(null)
+  const [viendoCaptura, setViendoCaptura] = useState(false)
   const grupo = ESTADOS[pedido.estado]?.clase
 
   async function ejecutar(accion, mensaje) {
@@ -78,7 +80,7 @@ function TarjetaPedido({ pedido, ahora }) {
   const pagoNoLlego = () => ejecutar(() => api(`/pedidos/${pedido.id}/pago-no-llego`, { metodo: 'POST' }), `Marcaste que el pago del #${pedido.id} no llegó. El cliente puede mostrarte su comprobante`)
 
   const listo = () => ejecutar(() => api(`/pedidos/${pedido.id}/listo`, { metodo: 'POST' }), `Le avisamos al cliente que el #${pedido.id} está listo`)
-  const pideCodigo = Boolean(pedido.codigo)
+  const pideCodigo = Boolean(pedido.pideCodigo)
   const codigoListo = !pideCodigo || codigo.length === 4
   const entregado = () => {
     if (!codigoListo) return mostrar('Escribe el código de 4 números')
@@ -99,11 +101,11 @@ function TarjetaPedido({ pedido, ahora }) {
   return (
     <article className={'pedido ' + (grupo === 'rec' ? 'rec ' : '') + (recientes.includes(pedido.id) ? 'nuevo-llegado' : '')}>
       <div className="fila entre">
-        <span className="numero">#{pedido.id}</span>
+        <h2>{nombreCorto(pedido.usuario)}</h2>
         <Estado estado={pedido.estado} />
       </div>
-      <p className="sub">
-        {nombreCorto(pedido.usuario)} · {haceCuanto(pedido.fecha, ahora)}
+      <p className="mini">
+        Pedido {pedido.id} · {haceCuanto(pedido.fecha, ahora)}
       </p>
       <ul className="productos-pedido">
         {pedido.detalles?.map((d) => (
@@ -173,6 +175,13 @@ function TarjetaPedido({ pedido, ahora }) {
               <Cuenta limite={pedido.limitePago} texto="Tiene" alTerminar={recargar} />
             </>
           )}
+          {pedido.tieneCaptura && (
+            <button className="boton secundario" onClick={() => setViendoCaptura(true)}>
+              <IconoImagen size={20} />
+              Ver captura del pago
+            </button>
+          )}
+          {viendoCaptura && <VerCaptura pedidoId={pedido.id} alCerrar={() => setViendoCaptura(false)} />}
           <div className={pedido.pagoAvisado && !pedido.pagoObservado ? 'dos' : ''}>
             {pedido.pagoAvisado && !pedido.pagoObservado && (
               <button className="boton peligro" onClick={() => setConfirmandoPago('nollego')} disabled={ocupado}>
@@ -251,7 +260,7 @@ function TarjetaPedido({ pedido, ahora }) {
               />
             </div>
           ) : (
-            <div className="aviso info">Entrega al decir #{pedido.id}</div>
+            <div className="aviso info">Entrega a {nombreCorto(pedido.usuario)}</div>
           )}
           <button className="boton principal ancho" onClick={entregado} disabled={ocupado || !codigoListo}>
             {ocupado ? <Loader2 className="giro" size={22} /> : <Check size={22} />}
@@ -353,18 +362,20 @@ export default function PedidosNegocio() {
             className={'contador' + (movil && filtro === g.clave ? ' marcado' : '')}
             onClick={() => setFiltro(filtro === g.clave ? '' : g.clave)}
           >
-            <b style={{ color: g.color }}>{de(g.clave).length}</b>
+            <b key={de(g.clave).length} className="salto" style={{ color: g.color }}>
+              {de(g.clave).length}
+            </b>
             {g.titulo}
           </button>
         ))}
       </div>
 
-      <Agotados />
+      {!movil && <Agotados />}
 
       {cargandoPedidos ? (
         <Cargando />
       ) : movil ? (
-        <div className="lista">
+        <div className="lista tablero-lista">
           {GRUPOS.filter((g) => !filtro || filtro === g.clave)
             .flatMap((g) => de(g.clave))
             .map((p) => (
@@ -388,6 +399,8 @@ export default function PedidosNegocio() {
           ))}
         </div>
       )}
+
+      {movil && <Agotados />}
     </>
   )
 }

@@ -43,6 +43,17 @@ public class NotificacionService {
         return notificacionRepository.save(notificacion);
     }
 
+    public Notificacion crearDePuesto(Usuario usuario, Long negocioId, String titulo, String mensaje) {
+        Notificacion notificacion = new Notificacion();
+        notificacion.setUsuario(usuario);
+        notificacion.setNegocioId(negocioId);
+        notificacion.setTitulo(titulo);
+        notificacion.setMensaje(mensaje);
+        notificacion.setLeida(false);
+        notificacion.setFecha(LocalDateTime.now());
+        return notificacionRepository.save(notificacion);
+    }
+
     public List<Notificacion> listarTodas() {
         return notificacionRepository.findAll();
     }

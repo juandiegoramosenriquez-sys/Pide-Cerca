@@ -66,7 +66,7 @@ export default function BarrasSemana({ pedidos, verbo, nombreDe, alAbrir }) {
           dia.pedidos.map((p) => (
             <button key={p.id} type="button" className="dia-fila" onClick={alAbrir ? () => alAbrir(p) : undefined} disabled={!alAbrir}>
               <span>
-                <b>#{p.id}</b> {nombreDe(p)}
+                {nombreDe(p)}
               </span>
               <span>{soles(p.total)}</span>
             </button>

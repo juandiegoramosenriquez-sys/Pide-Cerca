@@ -41,6 +41,9 @@ public class Usuario {
 
     private LocalDateTime sesionesDesde;
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String proveedor;
+
     public Usuario() {
     }
 
@@ -154,5 +157,13 @@ public class Usuario {
 
     public void setFechaPrivacidad(LocalDateTime fechaPrivacidad) {
         this.fechaPrivacidad = fechaPrivacidad;
+    }
+
+    public String getProveedor() {
+        return proveedor;
+    }
+
+    public void setProveedor(String proveedor) {
+        this.proveedor = proveedor;
     }
 }

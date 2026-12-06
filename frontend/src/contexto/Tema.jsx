@@ -2,12 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 
 const TemaContexto = createContext(null)
 
-const COLOR_BARRA = {
-  cliente: { claro: '#FBFDFB', oscuro: '#23262A' },
-  negocio: { claro: '#FFFCFC', oscuro: '#23262A' },
-  admin: { claro: '#F1F2F4', oscuro: '#23262A' },
-  neutro: { claro: '#F1F2F4', oscuro: '#23262A' }
-}
+const COLOR_BARRA = { claro: '#FFFFFF', oscuro: '#1F252C' }
 
 function leer() {
   try {
@@ -40,7 +35,7 @@ export function TemaProveedor({ children }) {
     raiz.dataset.tema = real
     raiz.dataset.rol = rol
     const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute('content', COLOR_BARRA[rol][real])
+    if (meta) meta.setAttribute('content', COLOR_BARRA[real])
   }, [real, rol])
 
   function cambiarModo(nuevo) {

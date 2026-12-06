@@ -4,8 +4,11 @@ import { ESTADOS } from '../util/formato'
 
 export function Cargando() {
   return (
-    <div className="cargando" role="status" aria-label="Cargando">
-      <Loader2 className="giro" size={30} />
+    <div className="esqueleto" role="status" aria-label="Cargando">
+      <i />
+      <i />
+      <i />
+      <i />
     </div>
   )
 }

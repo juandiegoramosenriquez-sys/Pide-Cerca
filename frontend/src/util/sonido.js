@@ -43,10 +43,16 @@ export function sonarAviso() {
   }
 }
 
+async function mostrarNotificacion(titulo, opciones) {
+  const registro = await navigator.serviceWorker?.getRegistration()
+  if (registro) await registro.showNotification(titulo, opciones)
+  else new Notification(titulo, opciones)
+}
+
 export function notificarSistema(titulo, cuerpo) {
   try {
     if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
-      new Notification(titulo, { body: cuerpo, icon: '/icono-192.png' })
+      mostrarNotificacion(titulo, { body: cuerpo, icon: '/icono-192.png' }).catch(() => {})
     }
   } catch {
     return

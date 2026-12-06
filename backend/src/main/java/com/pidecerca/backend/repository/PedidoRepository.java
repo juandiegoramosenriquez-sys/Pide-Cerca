@@ -28,6 +28,8 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     List<Pedido> findByEstadoAndLimiteRecogerBefore(EstadoPedido estado, LocalDateTime limite);
 
+    List<Pedido> findByEstadoInAndMinutosCaminandoNotNullAndFechaAvisoSalidaIsNull(Collection<EstadoPedido> estados);
+
     List<Pedido> findByFechaAfter(LocalDateTime desde);
 
     long countByEstado(EstadoPedido estado);
@@ -35,6 +37,8 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     long countByFechaAfter(LocalDateTime fecha);
 
     boolean existsByNegocioId(Long negocioId);
+
+    long countByNegocioIdAndEstadoIn(Long negocioId, java.util.Collection<com.pidecerca.backend.entity.EstadoPedido> estados);
 
     boolean existsByUsuarioId(Long usuarioId);
 

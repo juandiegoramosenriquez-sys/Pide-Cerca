@@ -14,8 +14,7 @@ public class Imagen {
 
     private String tipo;
 
-    @Lob
-    @Column(columnDefinition = "MEDIUMBLOB")
+    @Column(length = 16777215)
     private byte[] datos;
 
     private LocalDateTime fecha;

@@ -9,7 +9,8 @@ import { urlImagen } from '../../util/imagen'
 import { Cargando, Error, Modal } from '../../componentes/Ui'
 import { distancia, haceCuanto, horarioTexto, iniciales, soles } from '../../util/formato'
 
-import { aPie, metrosAlPuesto, puntoGuardado } from '../../util/ubicacion'
+import { aPie, metrosAlPuesto, metrosEntre, puntoGuardado, tiempoCaminando, useMiUbicacion } from '../../util/ubicacion'
+import { useRutaAPie } from '../../util/ruta'
 import { useCliente } from './Cliente'
 
 export default function Puesto() {
@@ -25,6 +26,11 @@ export default function Puesto() {
   const [cuantos, setCuantos] = useState(1)
   const [pendiente, setPendiente] = useState(null)
   const [ver, setVer] = useState(null)
+  const { yo: enVivo, error: errorGps, reintentar } = useMiUbicacion()
+  const { ruta, fallo: sinRuta } = useRutaAPie(
+    enVivo || puntoGuardado(),
+    negocio ? { lat: negocio.latitud, lng: negocio.longitud } : null
+  )
 
   useEffect(() => {
     Promise.all([api(`/negocios/${id}`), api(`/productos/negocio/${id}`)])
@@ -64,6 +70,8 @@ export default function Puesto() {
   const puedePedir = negocio.abierto && !muyLejos
   const fotoAvatar = urlImagen(negocio.imagen)
   const duena = negocio.propietario?.nombre
+  const yo = enVivo || puntoGuardado()
+  const separacion = yo && negocio.latitud != null && negocio.longitud != null ? metrosEntre(yo.lat, yo.lng, negocio.latitud, negocio.longitud) : null
 
   return (
     <>
@@ -149,7 +157,30 @@ export default function Puesto() {
               <span className="mini">Ubicación fija del puesto</span>
             )}
           </div>
-          <Mapa puestos={[negocio]} yo={puntoGuardado()} alto={240} />
+          <Mapa puestos={[negocio]} yo={yo} camino={yo ? ruta?.camino : undefined} alto={260} unir />
+          {separacion !== null && (
+            <div className="fila envolver leyenda-mapa">
+              <span className="fila" style={{ gap: 6 }}>
+                <i className="punto-yo" />
+                Tú estás aquí
+              </span>
+              <b>
+                {ruta
+                  ? `${tiempoCaminando(ruta.metros)} caminando · ${distancia(Math.round(ruta.metros))}`
+                  : `Unos ${aPie(separacion)} caminando · ${distancia(separacion)} en línea recta`}
+              </b>
+            </div>
+          )}
+          {separacion !== null && sinRuta && !ruta && <span className="mini">No pudimos trazar el camino. Toca “Cómo llegar” para verlo.</span>}
+          {!enVivo && errorGps && (
+            <div className="aviso alerta columna" style={{ gap: 8 }}>
+              <span>{errorGps}</span>
+              <button type="button" className="boton secundario chico" onClick={reintentar}>
+                Mostrar mi ubicación
+              </button>
+            </div>
+          )}
+          {!enVivo && !errorGps && <span className="mini">Buscando tu ubicación…</span>}
           <a className="boton secundario ancho" href={enlaceComoLlegar(negocio.latitud, negocio.longitud)} target="_blank" rel="noreferrer">
             <Navigation size={20} />
             Cómo llegar

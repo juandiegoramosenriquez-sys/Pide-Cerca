@@ -9,7 +9,10 @@ import com.pidecerca.backend.dto.RegistroRequest;
 import com.pidecerca.backend.dto.UsuarioResponse;
 import com.pidecerca.backend.entity.Usuario;
 import com.pidecerca.backend.entity.Negocio;
+import com.pidecerca.backend.dto.SupabaseLoginRequest;
 import com.pidecerca.backend.service.AuthService;
+import com.pidecerca.backend.service.IngresoSupabaseService;
+import com.pidecerca.backend.service.JwtService;
 import com.pidecerca.backend.service.NegocioService;
 import com.pidecerca.backend.service.UsuarioActualService;
 import org.springframework.http.HttpStatus;
@@ -22,13 +25,19 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final IngresoSupabaseService ingresoSupabaseService;
+    private final JwtService jwtService;
     private final UsuarioActualService usuarioActualService;
     private final NegocioService negocioService;
 
     public AuthController(
             AuthService authService,
             UsuarioActualService usuarioActualService,
-            NegocioService negocioService) {
+            NegocioService negocioService,
+            IngresoSupabaseService ingresoSupabaseService,
+            JwtService jwtService) {
+        this.ingresoSupabaseService = ingresoSupabaseService;
+        this.jwtService = jwtService;
 
         this.authService = authService;
         this.usuarioActualService = usuarioActualService;
@@ -72,6 +81,13 @@ public class AuthController {
 
         Usuario usuario = authService.obtenerUsuario(request.getCorreo());
 
+        return new LoginResponse(token, UsuarioResponse.de(usuario));
+    }
+
+    @PostMapping("/auth/supabase")
+    public LoginResponse ingresarConSupabase(@RequestBody SupabaseLoginRequest request) {
+        Usuario usuario = ingresoSupabaseService.ingresar(request);
+        String token = jwtService.generarToken(usuario.getCorreo(), usuario.getRol());
         return new LoginResponse(token, UsuarioResponse.de(usuario));
     }
 

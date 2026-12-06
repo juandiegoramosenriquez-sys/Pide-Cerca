@@ -4,6 +4,12 @@ import com.pidecerca.backend.dto.CodigoRequest;
 import com.pidecerca.backend.dto.CrearPedidoRequest;
 import com.pidecerca.backend.dto.MotivoRequest;
 import com.pidecerca.backend.dto.AvisoPagoRequest;
+import com.pidecerca.backend.dto.ImagenRequest;
+import com.pidecerca.backend.entity.CapturaPago;
+import com.pidecerca.backend.service.CapturaPagoService;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import com.pidecerca.backend.dto.TiempoRequest;
 import com.pidecerca.backend.entity.EstadoPedido;
 import com.pidecerca.backend.entity.Pedido;
@@ -20,10 +26,12 @@ public class PedidoController {
 
     private final PedidoService pedidoService;
     private final UsuarioActualService usuarioActualService;
+    private final CapturaPagoService capturaPagoService;
 
-    public PedidoController(PedidoService pedidoService, UsuarioActualService usuarioActualService) {
+    public PedidoController(PedidoService pedidoService, UsuarioActualService usuarioActualService, CapturaPagoService capturaPagoService) {
         this.pedidoService = pedidoService;
         this.usuarioActualService = usuarioActualService;
+        this.capturaPagoService = capturaPagoService;
     }
 
     @GetMapping
@@ -61,6 +69,20 @@ public class PedidoController {
     @PostMapping("/{id}/avisar-pago")
     public Pedido avisarPago(@PathVariable Long id, @RequestBody AvisoPagoRequest request) {
         return pedidoService.avisarPago(usuarioActualService.obtener(), id, request == null ? null : request.referencia());
+    }
+
+    @PutMapping("/{id}/captura-pago")
+    public void subirCaptura(@PathVariable Long id, @RequestBody ImagenRequest request) {
+        capturaPagoService.guardar(usuarioActualService.obtener(), id, request == null ? null : request.datos());
+    }
+
+    @GetMapping("/{id}/captura-pago")
+    public ResponseEntity<byte[]> verCaptura(@PathVariable Long id) {
+        CapturaPago captura = capturaPagoService.obtener(usuarioActualService.obtener(), id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(captura.getTipo()))
+                .cacheControl(CacheControl.noStore())
+                .body(captura.getDatos());
     }
 
     @PostMapping("/{id}/confirmar-pago")

@@ -6,6 +6,7 @@ USE pide_cerca_db;
 
 CREATE TABLE IF NOT EXISTS usuario (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    proveedor VARCHAR(255),
     nombre VARCHAR(255),
     apellido VARCHAR(255),
     correo VARCHAR(255) UNIQUE NOT NULL,
@@ -55,6 +56,7 @@ CREATE TABLE IF NOT EXISTS negocio (
     cobros_verificados BOOLEAN,
     abierto_por_horario BOOLEAN,
     cerrado_manual_fecha DATE,
+    ultima_alerta_favoritos DATETIME(6),
     CONSTRAINT fk_negocio_usuario FOREIGN KEY (usuario_id) REFERENCES usuario (id)
 ) ENGINE = InnoDB;
 
@@ -94,9 +96,14 @@ CREATE TABLE IF NOT EXISTS pedido (
     fecha_aviso_pago DATETIME(6),
     referencia_pago VARCHAR(20),
     fecha_pago_observado DATETIME(6),
+    tiene_captura BOOLEAN,
+    pago_nombre VARCHAR(60),
+    pago_numero VARCHAR(20),
     notas VARCHAR(255),
     codigo VARCHAR(4),
     motivo_cancelacion VARCHAR(255),
+    minutos_caminando INT,
+    fecha_aviso_salida DATETIME(6),
     usuario_id BIGINT,
     negocio_id BIGINT,
     CONSTRAINT fk_pedido_usuario FOREIGN KEY (usuario_id) REFERENCES usuario (id),
@@ -132,6 +139,7 @@ CREATE TABLE IF NOT EXISTS notificacion (
     fecha DATETIME(6),
     usuario_id BIGINT,
     pedido_id BIGINT,
+    negocio_id BIGINT,
     CONSTRAINT fk_notificacion_usuario FOREIGN KEY (usuario_id) REFERENCES usuario (id),
     CONSTRAINT fk_notificacion_pedido FOREIGN KEY (pedido_id) REFERENCES pedido (id)
 ) ENGINE = InnoDB;
@@ -226,4 +234,12 @@ CREATE TABLE IF NOT EXISTS metodo_cobro (
     codigo VARCHAR(255),
     numero VARCHAR(255),
     CONSTRAINT fk_metodo_cobro_negocio FOREIGN KEY (negocio_id) REFERENCES negocio (id)
+) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS captura_pago (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    pedido_id BIGINT UNIQUE,
+    tipo VARCHAR(255),
+    datos MEDIUMBLOB,
+    fecha DATETIME(6)
 ) ENGINE = InnoDB;

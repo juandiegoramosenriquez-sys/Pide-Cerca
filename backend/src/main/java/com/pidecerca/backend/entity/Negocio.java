@@ -117,6 +117,17 @@ public class Negocio {
 
     private LocalDate cerradoManualFecha;
 
+    @JsonIgnore
+    private LocalDateTime ultimaAlertaFavoritos;
+
+    public LocalDateTime getUltimaAlertaFavoritos() {
+        return ultimaAlertaFavoritos;
+    }
+
+    public void setUltimaAlertaFavoritos(LocalDateTime ultimaAlertaFavoritos) {
+        this.ultimaAlertaFavoritos = ultimaAlertaFavoritos;
+    }
+
     public Negocio() {
     }
 

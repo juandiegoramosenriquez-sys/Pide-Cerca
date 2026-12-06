@@ -35,6 +35,7 @@ Pide-Cerca
 
 - **Efectivo:** el cliente paga al recoger.
 - **Yape, Plin u otra billetera:** el cliente hace el pedido sin pagar, la tía lo acepta, y recién ahí el cliente ve a quién pagar (número, nombre y monto) y toca "Ya pagué". La tía lo confirma en su propia billetera con "Recibí el pago" y empieza a preparar. Si el cliente no paga a tiempo, el pedido se cancela y suma una falta. Cada puesto elige qué formas de pago acepta, al registrarse o en Mi puesto, Cobros.
+- **Comprobante:** al avisar que pagó, el cliente escribe el número de operación y puede subir la captura de su pago. La web la lee en el propio celular (tesseract.js, se descarga solo al tocar "Subir captura") y llena el número; el cliente lo revisa y avisa si el monto de la captura no coincide. Si la tía dice "No me llegó", el pedido queda en revisión; si no se resuelve a tiempo se cancela y se crea un reclamo para el administrador. Al aceptar el pedido se guardan el nombre y el número a los que hay que pagar, así el comprobante no cambia aunque la tía edite sus cobros. El comprobante (quién pagó, a quién, número, monto, operación y fecha) queda visible para el cliente durante todo el pedido, y la web avisa si el nombre o el monto de la captura no coinciden. La captura la ven el cliente, la tía del pedido y el administrador, y se borra a los 30 días.
 - Agregar otra billetera es una línea en `MetodosDigitales.java` (backend) y otra en `util/metodos.js` (web).
 
 ## Reglas que cambia el administrador

@@ -29,21 +29,24 @@ export function Barra({ titulo, sub, derecha, children }) {
   )
 }
 
-export function Marco({ rol, enlaces, titulo, sub, derecha, angosto = false, extra, contexto }) {
+export function Marco({ rol, enlaces, titulo, sub, marca = 'PideCerca', derecha, angosto = false, extra, contexto }) {
   useRolVisual(rol)
   return (
-    <div className="app" onClick={desbloquearSonido}>
-      <Barra titulo={titulo} sub={sub} derecha={derecha}>
-        <nav className="tabs-arriba solo-escritorio" aria-label="Secciones">
-          {enlaces.map((e) => (
-            <NavLink key={e.ruta} to={e.ruta} end={e.exacto} className={({ isActive }) => 'tab-arriba' + (isActive ? ' activa' : '')}>
-              <e.icono size={18} />
-              {e.texto}
-              {e.globo > 0 && <span className="estado rec">{e.globo}</span>}
-            </NavLink>
-          ))}
-        </nav>
-      </Barra>
+    <div className="app con-lateral" onClick={desbloquearSonido}>
+      <nav className="lateral" aria-label="Secciones">
+        <div className="lateral-marca">
+          <b aria-hidden="true">{marca.charAt(0)}</b>
+          <span>{marca}</span>
+        </div>
+        {enlaces.map((e) => (
+          <NavLink key={e.ruta} to={e.ruta} end={e.exacto} className={({ isActive }) => (isActive ? 'activa' : '')}>
+            <e.icono size={20} />
+            {e.texto}
+            {e.globo > 0 && <span className="globo">{e.globo}</span>}
+          </NavLink>
+        ))}
+      </nav>
+      <Barra titulo={titulo} sub={sub} derecha={derecha} />
       <main className={'contenido' + (angosto ? ' angosto' : '')}>
         <Outlet context={contexto} />
       </main>

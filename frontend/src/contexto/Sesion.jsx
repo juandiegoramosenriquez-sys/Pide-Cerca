@@ -49,6 +49,10 @@ export function SesionProveedor({ children }) {
     return entrar(await api('/auth/login', { metodo: 'POST', cuerpo: { correo, password } }))
   }
 
+  async function ingresarConGoogle(accessToken) {
+    return entrar(await api('/auth/supabase', { metodo: 'POST', cuerpo: { accessToken, aceptoPrivacidad: true } }))
+  }
+
   async function registrarCliente(datos) {
     return entrar(await api('/auth/registro', { metodo: 'POST', cuerpo: datos }))
   }
@@ -58,7 +62,7 @@ export function SesionProveedor({ children }) {
   }
 
   return (
-    <SesionContexto.Provider value={{ usuario, setUsuario, cargando, ingresar, registrarCliente, registrarNegocio, salir }}>
+    <SesionContexto.Provider value={{ usuario, setUsuario, cargando, ingresar, ingresarConGoogle, registrarCliente, registrarNegocio, salir }}>
       {children}
     </SesionContexto.Provider>
   )

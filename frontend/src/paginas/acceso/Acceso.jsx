@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { googleListo, irAGoogle, respuestaDeGoogle } from '../../util/supabase'
 import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Store } from 'lucide-react'
 import { inicioDe, useSesion } from '../../contexto/Sesion'
@@ -25,14 +26,37 @@ function Cabecera() {
 }
 
 function BotonGoogle() {
+  const { ingresarConGoogle } = useSesion()
+  const navegar = useNavigate()
   const [aviso, setAviso] = useState(false)
+  const [error, setError] = useState('')
+  const [entrando, setEntrando] = useState(false)
+
+  useEffect(() => {
+    const respuesta = respuestaDeGoogle()
+    if (!respuesta) return
+    if (respuesta.fallo) {
+      setError(respuesta.fallo)
+      return
+    }
+    setEntrando(true)
+    ingresarConGoogle(respuesta.token)
+      .then((usuario) => navegar(inicioDe(usuario.rol), { replace: true }))
+      .catch((e) => {
+        setError(e.message)
+        setEntrando(false)
+      })
+  }, [])
+
   return (
     <div className="columna" style={{ gap: 8 }}>
-      <button type="button" className="boton secundario ancho boton-google" onClick={() => setAviso(true)}>
+      <button type="button" className="boton secundario ancho boton-google" disabled={entrando} onClick={() => (googleListo ? irAGoogle() : setAviso(true))}>
         <span className="marca-g" aria-hidden="true">G</span>
-        Registrarme con Google
+        {entrando ? 'Entrando…' : 'Continuar con Google'}
       </button>
-      {aviso && <div className="aviso info">Muy pronto podrás registrarte con Google. Por ahora usa tu correo.</div>}
+      {googleListo && <span className="mini" style={{ textAlign: 'center' }}>Para clientes. Al continuar aceptas el aviso de privacidad.</span>}
+      {aviso && <div className="aviso info">Muy pronto podrás entrar con Google. Por ahora usa tu correo.</div>}
+      <Error>{error}</Error>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
+import { Circle, MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
@@ -40,10 +40,12 @@ export function inicialesPin(nombre = '') {
     .join('') || nombre.charAt(0).toUpperCase()
 }
 
-export default function Mapa({ puestos = [], yo, radio, alto = 320, alElegir }) {
+export default function Mapa({ puestos = [], yo, radio, alto = 320, alElegir, unir = false, camino }) {
   const conUbicacion = puestos.filter((p) => p.latitud != null && p.longitud != null)
   const puntos = conUbicacion.map((p) => [p.latitud, p.longitud])
   if (yo) puntos.push([yo.lat, yo.lng])
+  const destino = conUbicacion[0] && [conUbicacion[0].latitud, conUbicacion[0].longitud]
+  if (camino) puntos.push(...camino)
   const centro = yo ? [yo.lat, yo.lng] : puntos[0] || [-12.0464, -77.0428]
 
   return (
@@ -54,6 +56,14 @@ export default function Mapa({ puestos = [], yo, radio, alto = 320, alElegir }) 
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <Encuadre puntos={puntos} centro={centro} />
+        {camino && <Polyline positions={camino} pathOptions={{ color: '#2563EB', weight: 5, opacity: 0.9 }} />}
+        {camino && yo && destino && (
+          <>
+            <Polyline positions={[[yo.lat, yo.lng], camino[0]]} pathOptions={{ color: '#2563EB', weight: 3, dashArray: '4 6' }} />
+            <Polyline positions={[camino[camino.length - 1], destino]} pathOptions={{ color: '#2563EB', weight: 3, dashArray: '4 6' }} />
+          </>
+        )}
+        {unir && !camino && yo && destino && <Polyline positions={[[yo.lat, yo.lng], destino]} pathOptions={{ color: '#2563EB', weight: 3, dashArray: '6 8' }} />}
         {yo && (
           <>
             <Marker position={[yo.lat, yo.lng]} icon={iconoYo} />

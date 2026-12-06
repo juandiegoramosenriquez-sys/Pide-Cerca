@@ -66,6 +66,18 @@ export async function api(ruta, { metodo = 'GET', cuerpo, consulta } = {}) {
   return datos
 }
 
+export async function verArchivo(ruta) {
+  const token = leerToken()
+  let respuesta
+  try {
+    respuesta = await fetch(new URL(API_URL + ruta), { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  } catch {
+    throw new Error('No hay conexión con el servidor. Revisa tu internet')
+  }
+  if (!respuesta.ok) throw new Error(respuesta.status === 404 ? 'Este pedido no tiene captura' : 'No se pudo abrir la captura')
+  return URL.createObjectURL(await respuesta.blob())
+}
+
 export async function descargar(ruta, nombre) {
   const url = new URL(API_URL + ruta)
   const token = leerToken()

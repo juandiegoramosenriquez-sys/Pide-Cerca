@@ -18,6 +18,7 @@ public class Notificacion {
     private String mensaje;
     private Boolean leida;
     private LocalDateTime fecha;
+    private Long negocioId;
 
     @ManyToOne
     @JoinColumn(name = "usuario_id")
@@ -28,6 +29,14 @@ public class Notificacion {
     @JoinColumn(name = "pedido_id")
     @JsonIgnoreProperties({"detalles", "pago", "usuario", "negocio"})
     private Pedido pedido;
+
+    public Long getNegocioId() {
+        return negocioId;
+    }
+
+    public void setNegocioId(Long negocioId) {
+        this.negocioId = negocioId;
+    }
 
     public Notificacion() {
     }

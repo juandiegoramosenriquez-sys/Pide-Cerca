@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../api'
 import BarrasSemana from '../../componentes/BarrasSemana'
 import { Cargando, Error, Estado } from '../../componentes/Ui'
-import { fechaCorta, nombreCorto, soles } from '../../util/formato'
+import { iniciales, fechaCorta, nombreCorto, soles } from '../../util/formato'
 import { useNegocio } from './Negocio'
 
 function ingresa(p) {
@@ -93,10 +93,12 @@ export default function Ventas() {
         <div className="filas">
           {historial.map((p) => (
             <div key={p.id} className="fila-item">
-              <span className="avatar">#{p.id}</span>
+              <span className="avatar">{iniciales(nombreCorto(p.usuario))}</span>
               <div className="fila-item-texto">
                 <b>{nombreCorto(p.usuario)}</b>
-                <span className="mini">{fechaCorta(p.fecha)}</span>
+                <span className="mini">
+                  {fechaCorta(p.fecha)} · Pedido {p.id}
+                </span>
               </div>
               <div className="fila-item-lado">
                 <b>{soles(p.total)}</b>

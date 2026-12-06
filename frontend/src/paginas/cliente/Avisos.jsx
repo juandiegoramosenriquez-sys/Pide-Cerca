@@ -11,7 +11,8 @@ export default function Avisos() {
       version={version}
       alActualizar={revisar}
       alAbrirPedido={(id) => navegar(`/pedido/${id}`)}
-      textoVacio="Aquí te avisaremos cuando tu pedido avance."
+      alAbrirPuesto={(id) => navegar(`/puesto/${id}`)}
+      textoVacio="Aquí te avisaremos cuando tu pedido avance o abra un puesto favorito."
     />
   )
 }

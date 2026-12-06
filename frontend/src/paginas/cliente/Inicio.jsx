@@ -7,6 +7,8 @@ import Mapa, { buscarZona, pedirGps } from '../../componentes/Mapa'
 import { Cargando, Error, Modal, Vacio } from '../../componentes/Ui'
 import { distancia, iniciales } from '../../util/formato'
 import { useAjustes } from '../../util/ajustes'
+import { aPie } from '../../util/ubicacion'
+import PedidoEnCurso from '../../componentes/PedidoEnCurso'
 import { useCliente } from './Cliente'
 
 const CENTRO_LIMA = { lat: -12.0464, lng: -77.0428, nombre: 'Centro de Lima' }
@@ -140,6 +142,8 @@ export default function Inicio() {
     <>
       <h1>¿Qué se te antoja hoy?</h1>
 
+      <PedidoEnCurso />
+
       <div className="busqueda-compacta">
         <button type="button" className="busqueda-boton" onClick={() => setBuscando(true)}>
           <Search size={20} />
@@ -204,7 +208,7 @@ export default function Inicio() {
                 : 'No hay puestos cerrados por aquí.'}
             </Vacio>
           ) : (
-            <div className={'lista' + (grupo === 'cerrados' ? ' cerrados' : '')}>
+            <div className={'lista puestos' + (grupo === 'cerrados' ? ' cerrados' : '')}>
               {lista.map((n) => (
                 <TarjetaPuesto key={n.id} negocio={n} favorito={favoritos.includes(n.id)} lejos={esGps && n.distanciaMetros > ajustes.distanciaMaximaMetros} alElegir={() => navegar(`/puesto/${n.id}`)} />
               ))}
@@ -272,36 +276,31 @@ export default function Inicio() {
 
 function TarjetaPuesto({ negocio: n, alElegir, lejos, favorito }) {
   return (
-    <button className="tarjeta tocable fila" style={{ gap: 14 }} onClick={alElegir}>
-      <Foto src={n.imagen} tamano={60} texto={iniciales(n.nombre)} />
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <h3 style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+    <button className="tarjeta tocable fila tarjeta-puesto" onClick={alElegir}>
+      <Foto src={n.imagen} tamano={64} radio={12} texto={iniciales(n.nombre)} />
+      <span className="puesto-info">
+        <h3>
           {favorito && <Heart size={14} fill="currentColor" style={{ marginRight: 6, verticalAlign: -1 }} />}
           {n.nombre}
         </h3>
-        <span className="sub" style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {[n.tipoComida, n.tiempoEstimado ? `${n.tiempoEstimado} min` : null].filter(Boolean).join(' · ')}
-          {n.totalCalificaciones > 0 && (
-            <>
-              {' · '}
-              <Star size={12} fill="currentColor" style={{ verticalAlign: -1 }} /> {n.promedioCalificacion}
-            </>
-          )}
+        <span className="sub">
+          {[n.tipoComida, n.tiempoEstimado ? `Listo en ${n.tiempoEstimado} min` : null].filter(Boolean).join(' · ')}
         </span>
+        {n.totalCalificaciones > 0 && (
+          <span className="mini">
+            <Star size={12} fill="currentColor" style={{ verticalAlign: -1 }} /> {n.promedioCalificacion}
+          </span>
+        )}
         {n.ubicacionEnVivo && n.abierto ? (
           <span className="en-vivo">En vivo</span>
         ) : (
-          n.direccion && (
-            <span className="mini" style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {n.direccion}
-            </span>
-          )
+          n.direccion && <span className="mini">{n.direccion}</span>
         )}
       </span>
       {distancia(n.distanciaMetros) && (
-        <span className="precio columna" style={{ gap: 0, alignItems: 'flex-end' }}>
-          {distancia(n.distanciaMetros)}
-          {lejos && <small className="mini">Muy lejos</small>}
+        <span className="puesto-distancia">
+          {aPie(n.distanciaMetros)}
+          <small>{lejos ? 'Muy lejos' : `a pie · ${distancia(n.distanciaMetros)}`}</small>
         </span>
       )}
     </button>

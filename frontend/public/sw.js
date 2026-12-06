@@ -11,6 +11,13 @@ self.addEventListener('activate', (evento) => {
   )
 })
 
+self.addEventListener('notificationclick', (evento) => {
+  evento.notification.close()
+  evento.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then((ventanas) => (ventanas.length ? ventanas[0].focus() : self.clients.openWindow('/')))
+  )
+})
+
 self.addEventListener('fetch', (evento) => {
   const peticion = evento.request
   if (peticion.method !== 'GET' || new URL(peticion.url).origin !== self.location.origin) return

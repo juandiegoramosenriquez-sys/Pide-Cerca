@@ -7,6 +7,7 @@ import { BotonCarga, Error, Vacio } from '../../componentes/Ui'
 import { METODOS, distancia, soles } from '../../util/formato'
 import { BILLETERAS } from '../../util/metodos'
 import { AVISO_METROS, aPie, metrosAlPuesto, puntoGuardado } from '../../util/ubicacion'
+import { minutosHasta } from '../../util/ruta'
 import { useCliente } from './Cliente'
 
 function usePuesto(id) {
@@ -107,12 +108,14 @@ export default function Carrito() {
     setError('')
     setEnviando(true)
     try {
+      const minutosCaminando = await minutosHasta(puesto)
       const pedido = await api('/pedidos', {
         metodo: 'POST',
         cuerpo: {
           negocioId: carrito.negocio.id,
           latitud: puntoGuardado()?.lat,
           longitud: puntoGuardado()?.lng,
+          minutosCaminando,
           metodoPago: metodo,
           notas: carrito.notas,
           items: carrito.items.map((i) => ({ productoId: i.producto.id, cantidad: i.cantidad }))

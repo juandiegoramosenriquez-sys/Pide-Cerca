@@ -44,6 +44,19 @@ export function minutosRestantes(pedido, ahora = Date.now()) {
   return Math.ceil((new Date(inicio).getTime() + pedido.tiempoPreparacion * 60000 - ahora) / 60000)
 }
 
+export function minutosParaSalir(pedido, ahora = Date.now()) {
+  if (!pedido?.minutosCaminando || !['ACEPTADO', 'EN_PREPARACION'].includes(pedido.estado)) return null
+  if (pedido.fechaAvisoSalida) return 0
+  const faltan = minutosRestantes(pedido, ahora)
+  return faltan === null ? null : Math.max(0, faltan - pedido.minutosCaminando - 1)
+}
+
+export function textoSalida(pedido) {
+  const minutos = minutosParaSalir(pedido)
+  if (minutos === null) return null
+  return minutos === 0 ? `Sal ahora: estás a ${pedido.minutosCaminando} min caminando` : `Sal en ${minutos} min`
+}
+
 export function avance(pedido, ahora = Date.now()) {
   const inicio = pedido.fechaAceptado || pedido.fecha
   if (!inicio || !pedido.tiempoPreparacion) return 0

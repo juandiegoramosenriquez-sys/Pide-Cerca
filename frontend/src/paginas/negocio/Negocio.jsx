@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { BarChart3, Bell, BellRing, ClipboardList, Clock, LogOut, Store, UtensilsCrossed } from 'lucide-react'
 import { api } from '../../api'
 import { useAviso } from '../../contexto/Aviso'
@@ -55,6 +55,7 @@ function EnRevision({ negocio }) {
 export default function NegocioArea() {
   const mostrar = useAviso()
   const navegar = useNavigate()
+  const ruta = useLocation().pathname
   const [negocio, setNegocio] = useState(null)
   const [error, setError] = useState('')
   const [pedidos, setPedidos] = useState([])
@@ -258,6 +259,7 @@ export default function NegocioArea() {
         rol="negocio"
         enlaces={enlaces}
         titulo={negocio.nombre}
+        angosto={!['/negocio', '/negocio/menu'].includes(ruta)}
         sub={negocio.tipoComida || 'Mi puesto'}
         derecha={<BotonAbierto />}
         extra={

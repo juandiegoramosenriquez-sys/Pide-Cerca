@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -261,6 +262,28 @@ class PedidoServiceTest {
         servicio.aceptar(new Usuario(), 7L, 10);
         assertEquals(EstadoPedido.ESPERANDO_PAGO, pedido.getEstado());
         assertTrue(pedido.getLimitePago() != null);
+    }
+
+    @Test
+    void alAceptarSeGuardaAQuienSeLeDebePagarAunqueLaTiaCambieSuNumeroDespues() {
+        Pedido pedido = pedidoPorPagar();
+        servicio.aceptar(new Usuario(), 7L, 10);
+        negocio.getCobros().clear();
+        negocio.agregarCobro("YAPE", "911111111");
+        negocio.setNombreCobro("Otra Persona");
+        pedido.setReferenciaPago("12345678");
+        pedido.setFechaAvisoPago(LocalDateTime.now());
+        pedido.setTotal(18.0);
+        assertEquals("987654321", pedido.getComprobante().get("numero"));
+        assertEquals("Rosa Pérez", pedido.getComprobante().get("nombre"));
+        assertEquals("12345678", pedido.getComprobante().get("referencia"));
+    }
+
+    @Test
+    void sinNumeroDeOperacionTodaviaNoHayComprobante() {
+        Pedido pedido = pedidoPorPagar();
+        servicio.aceptar(new Usuario(), 7L, 10);
+        assertNull(pedido.getComprobante());
     }
 
     @Test

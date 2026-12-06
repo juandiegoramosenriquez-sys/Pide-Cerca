@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Check } from 'lucide-react'
+import { ArrowLeft, Camera, Check } from 'lucide-react'
 import { api } from '../../api'
 import { useAviso } from '../../contexto/Aviso'
 import BarrasSemana from '../../componentes/BarrasSemana'
 import Calificar from '../../componentes/Calificar'
+import Comprobante from '../../componentes/Comprobante'
 import Cuenta from '../../componentes/Cuenta'
 import { BotonCarga, Cargando, Error, Estado, Modal, Vacio } from '../../componentes/Ui'
-import { METODOS, esActivo, fechaCompleta, fechaCorta, minutosRestantes, soles } from '../../util/formato'
+import { leerCaptura, nombreAparece } from '../../util/capturaPago'
+import { textoSalida, METODOS, esActivo, fechaCorta, minutosRestantes, soles } from '../../util/formato'
 import { useCliente } from './Cliente'
 
 const PASOS = ['Recibido', 'En proceso', 'Listo', 'Recogido']
@@ -51,6 +53,11 @@ function PagarPedido({ pedido, alActualizar }) {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
   const [referencia, setReferencia] = useState('')
+  const [captura, setCaptura] = useState(null)
+  const [leyendo, setLeyendo] = useState(false)
+  const [nota, setNota] = useState('')
+  const [alertas, setAlertas] = useState([])
+  const entrada = useRef(null)
   const datos = pedido.datosPago
   const billetera = METODOS[datos.metodo] || datos.metodo
   const numero = datos.numero || ''
@@ -65,11 +72,44 @@ function PagarPedido({ pedido, alActualizar }) {
     }
   }
 
+  async function elegirCaptura(e) {
+    const archivo = e.target.files?.[0]
+    e.target.value = ''
+    if (!archivo) return
+    setError('')
+    setNota('')
+    setAlertas([])
+    setLeyendo(true)
+    try {
+      const lectura = await leerCaptura(archivo)
+      setCaptura(lectura.datos)
+      if (lectura.referencia) {
+        setReferencia(lectura.referencia)
+        setNota('Leímos el número de operación. Revisa que sea igual al de tu constancia.')
+      } else {
+        setNota('No pudimos leer el número en la captura. Escríbelo abajo.')
+      }
+      const avisos = []
+      if (lectura.montos.length && !lectura.montos.some((m) => Math.abs(m - datos.monto) < 0.01)) {
+        avisos.push(`La captura dice ${soles(lectura.montos[0])} y tu pedido es de ${soles(datos.monto)}. Revisa que pagaste el monto correcto.`)
+      }
+      if (!nombreAparece(lectura.texto, datos.nombre)) {
+        avisos.push(`No vimos el nombre ${datos.nombre} en tu captura. Revisa que pagaste a la persona correcta.`)
+      }
+      setAlertas(avisos)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLeyendo(false)
+    }
+  }
+
   async function avisar(e) {
     e.preventDefault()
     setError('')
     setEnviando(true)
     try {
+      if (captura) await api(`/pedidos/${pedido.id}/captura-pago`, { metodo: 'PUT', cuerpo: { datos: captura } })
       alActualizar(await api(`/pedidos/${pedido.id}/avisar-pago`, { metodo: 'POST', cuerpo: { referencia } }))
       mostrar('Avisamos al puesto. Espera su confirmación')
     } catch (err) {
@@ -77,50 +117,6 @@ function PagarPedido({ pedido, alActualizar }) {
     } finally {
       setEnviando(false)
     }
-  }
-
-  if (pedido.pagoAvisado) {
-    return (
-      <section className="tarjeta columna comprobante" style={{ gap: 0 }}>
-        <h2>Mi comprobante</h2>
-        <p className="mini" style={{ marginBottom: 8 }}>
-          Si el puesto te lo pide, muéstrale esta pantalla.
-        </p>
-        <div className="ficha-dato">
-          <span>Pedido</span>
-          <b>#{pedido.id}</b>
-        </div>
-        <div className="ficha-dato">
-          <span>Puesto</span>
-          <b>{pedido.negocio?.nombre}</b>
-        </div>
-        <div className="ficha-dato">
-          <span>Monto</span>
-          <b>{soles(datos.monto)}</b>
-        </div>
-        <div className="ficha-dato">
-          <span>Pagado por</span>
-          <b>{billetera}</b>
-        </div>
-        <div className="ficha-dato">
-          <span>N.º de operación</span>
-          <b>{pedido.referenciaPago}</b>
-        </div>
-        <div className="ficha-dato">
-          <span>Avisaste a las</span>
-          <b>{fechaCompleta(pedido.fechaAvisoPago)}</b>
-        </div>
-        {pedido.pagoObservado ? (
-          <div className="aviso alerta" style={{ marginTop: 12 }}>
-            El puesto no encontró tu pago. Si ya pagaste, muestra este comprobante en el puesto.
-          </div>
-        ) : (
-          <div className="aviso info" style={{ marginTop: 12 }}>
-            Avisamos al puesto. Espera a que confirme tu pago.
-          </div>
-        )}
-      </section>
-    )
   }
 
   return (
@@ -149,6 +145,22 @@ function PagarPedido({ pedido, alActualizar }) {
       <span className="mini" style={{ margin: '8px 0 14px' }}>
         Antes de pagar, revisa que el nombre sea el mismo.
       </span>
+      <div className="campo">
+        <label>Captura de tu pago (opcional)</label>
+        <input ref={entrada} type="file" accept="image/*" hidden onChange={elegirCaptura} />
+        <button type="button" className="boton secundario" onClick={() => entrada.current?.click()} disabled={leyendo || enviando}>
+          <Camera size={20} />
+          {captura ? 'Cambiar captura' : 'Subir captura'}
+        </button>
+        {leyendo && <span className="ayuda">Leyendo tu captura…</span>}
+        {captura && <img className="captura-pago" src={captura} alt="Tu captura" />}
+        {nota && !leyendo && <span className="ayuda">{nota}</span>}
+        {alertas.map((a) => (
+          <div key={a} className="aviso alerta">
+            {a}
+          </div>
+        ))}
+      </div>
       <div className="campo">
         <label htmlFor="operacion">Número de operación</label>
         <input id="operacion" inputMode="numeric" autoComplete="off" maxLength={20} placeholder="Lo ves en tu billetera después de pagar" value={referencia} onChange={(e) => setReferencia(e.target.value)} />
@@ -219,11 +231,15 @@ export function SeguimientoPedido() {
         Mis pedidos
       </button>
 
-      <section className="destacada columna" style={{ alignItems: 'center', textAlign: 'center', gap: 6 }}>
-        <span style={{ opacity: 0.9 }}>Número de pedido</span>
-        <span className="numero-grande" style={{ fontSize: 56 }}>#{pedido.id}</span>
+      <section className={'destacada columna' + (pedido.estado === 'LISTO_PARA_RECOGER' ? ' pedido-listo' : '')} style={{ alignItems: 'center', textAlign: 'center', gap: 8 }}>
+        <span style={{ opacity: 0.85 }}>{pedido.negocio?.nombre}</span>
+        <h1 key={pedido.estado} className="cambio">{mensaje(pedido)}</h1>
         <Estado estado={pedido.estado} />
-        <p style={{ fontWeight: 700, marginTop: 4 }}>{mensaje(pedido)}</p>
+        {textoSalida(pedido) && (
+          <b key={textoSalida(pedido)} className="aviso-salida cambio">
+            {textoSalida(pedido)}
+          </b>
+        )}
         {pedido.estado === 'PENDIENTE' && <Cuenta limite={pedido.limiteAceptar} texto="Responde en" />}
         {pedido.estado === 'LISTO_PARA_RECOGER' && <Cuenta limite={pedido.limiteRecoger} texto="Recógelo en" />}
         {pedido.estado === 'ESPERANDO_PAGO' && !pedido.pagoAvisado && <Cuenta limite={pedido.limitePago} texto="Tienes" />}
@@ -237,6 +253,7 @@ export function SeguimientoPedido() {
             </div>
           </div>
         )}
+        <small className="pedido-ref">Pedido {pedido.id}</small>
       </section>
 
       {!['CANCELADO', 'NO_RECOGIDO'].includes(pedido.estado) && (
@@ -250,7 +267,8 @@ export function SeguimientoPedido() {
         </div>
       )}
 
-      {pedido.estado === 'ESPERANDO_PAGO' && pedido.datosPago && <PagarPedido pedido={pedido} alActualizar={setPedido} />}
+      {pedido.estado === 'ESPERANDO_PAGO' && pedido.datosPago && !pedido.pagoAvisado && <PagarPedido pedido={pedido} alActualizar={setPedido} />}
+      {pedido.comprobante && <Comprobante pedido={pedido} />}
 
       <section className="tarjeta columna" style={{ gap: 4 }}>
         <h2>{pedido.negocio?.nombre}</h2>
@@ -331,15 +349,14 @@ export function MisPedidos() {
     return (
       <button className="tarjeta tocable columna" style={{ gap: 6 }} onClick={() => navegar(`/pedido/${p.id}`)}>
         <div className="fila entre">
-          <span className="fila" style={{ gap: 10, minWidth: 0 }}>
-            <span className="numero" style={{ fontSize: 24 }}>#{p.id}</span>
-            <h3 style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.negocio?.nombre}</h3>
-          </span>
+          <h3 style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.negocio?.nombre}</h3>
           <Estado estado={p.estado} />
         </div>
         <span className="sub">{p.detalles?.map((d) => `${d.cantidad} ${d.producto?.nombre}`).join(', ')}</span>
         <div className="fila entre">
-          <span className="mini">{fechaCorta(p.fecha)}</span>
+          <span className="mini">
+            {fechaCorta(p.fecha)} · Pedido {p.id}
+          </span>
           <b>{soles(p.total)}</b>
         </div>
       </button>

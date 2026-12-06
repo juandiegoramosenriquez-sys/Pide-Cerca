@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -206,6 +207,7 @@ public class PedidoService {
         pedido.setUsuario(cliente);
         pedido.setNegocio(negocio);
         pedido.setNotas(AuthService.texto(request.notas()));
+        pedido.setMinutosCaminando(minutosDeCamino(request, negocio));
         pedido.setTiempoPreparacion(negocio.getTiempoEstimado());
 
         double total = 0;
@@ -290,6 +292,8 @@ public class PedidoService {
         if (porPagar) {
             pedido.setEstado(EstadoPedido.ESPERANDO_PAGO);
             pedido.setLimitePago(LocalDateTime.now().plusMinutes(ajustesService.obtener().getMinutosParaPagar()));
+            pedido.setPagoNombre(pedido.getNegocio().getNombreCobro());
+            pedido.setPagoNumero(pedido.getNegocio().numeroDe(pago.getMetodo()));
         } else {
             pedido.setEstado(EstadoPedido.ACEPTADO);
             pedido.setFechaAceptado(LocalDateTime.now());
@@ -488,6 +492,55 @@ public class PedidoService {
         return guardado;
     }
 
+    private static Integer minutosDeCamino(CrearPedidoRequest request, Negocio negocio) {
+        Integer enviados = request.minutosCaminando();
+
+        if (enviados != null && enviados >= 1 && enviados <= Limites.MAXIMO_MINUTOS_CAMINANDO) {
+            return enviados;
+        }
+
+        if (request.latitud() == null || request.longitud() == null
+                || negocio.getLatitud() == null || negocio.getLongitud() == null) {
+            return null;
+        }
+
+        double porCalle = NegocioService.distanciaMetros(request.latitud(), request.longitud(),
+                negocio.getLatitud(), negocio.getLongitud()) * Limites.RODEO_POR_CALLES;
+        int minutos = (int) Math.max(1, Math.ceil(porCalle / Limites.METROS_CAMINANDO_POR_MINUTO));
+
+        return minutos <= Limites.MAXIMO_MINUTOS_CAMINANDO ? minutos : null;
+    }
+
+    @Transactional
+    public void avisarSalidas() {
+
+        LocalDateTime ahora = LocalDateTime.now();
+
+        for (Pedido pedido : pedidoRepository.findByEstadoInAndMinutosCaminandoNotNullAndFechaAvisoSalidaIsNull(
+                EnumSet.of(EstadoPedido.ACEPTADO, EstadoPedido.EN_PREPARACION))) {
+
+            if (pedido.getFechaAceptado() == null || pedido.getTiempoPreparacion() == null) {
+                continue;
+            }
+
+            LocalDateTime listo = pedido.getFechaAceptado().plusMinutes(pedido.getTiempoPreparacion());
+            int camino = pedido.getMinutosCaminando();
+
+            if (ahora.isBefore(listo.minusMinutes(camino + Limites.MARGEN_AVISO_SALIDA))) {
+                continue;
+            }
+
+            long faltan = Math.max(1, (Duration.between(ahora, listo).getSeconds() + 59) / 60);
+
+            pedido.setFechaAvisoSalida(ahora);
+            Pedido guardado = pedidoRepository.save(pedido);
+
+            notificarCliente(guardado, "Sal ahora",
+                    "Estás a " + camino + " min caminando y tu pedido en " + guardado.getNegocio().getNombre()
+                            + " estará listo en unos " + faltan + " min");
+        }
+    }
+
     @Transactional
     public void vencerNoRecogidos() {
 
@@ -534,8 +587,7 @@ public class PedidoService {
         Pedido guardado = pedidoRepository.save(pedido);
 
         notificarCliente(guardado, "¡Tu pedido está listo!",
-                "Acércate a " + guardado.getNegocio().getNombre() + " y di el número #"
-                        + guardado.getId() + " para recogerlo");
+                "Acércate a " + guardado.getNegocio().getNombre() + " y di tu código de 4 números para recogerlo");
 
         return guardado;
     }
