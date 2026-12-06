@@ -5,6 +5,7 @@ services:
     dockerContext: ./backend
     dockerfilePath: ./backend/Dockerfile
     plan: free
+    region: ohio
     autoDeploy: true
     healthCheckPath: /api/salud
     envVars:
