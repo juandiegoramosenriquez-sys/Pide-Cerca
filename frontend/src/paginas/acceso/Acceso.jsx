@@ -54,7 +54,7 @@ function BotonGoogle() {
         <span className="marca-g" aria-hidden="true">G</span>
         {entrando ? 'Entrando…' : 'Continuar con Google'}
       </button>
-      {googleListo && <span className="mini" style={{ textAlign: 'center' }}>Para clientes. Al continuar aceptas el aviso de privacidad.</span>}
+      {googleListo && <span className="mini" style={{ textAlign: 'center' }}>Para clientes. Al continuar aceptas el <Link to="/privacidad" target="_blank">aviso de privacidad</Link> y los <Link to="/terminos" target="_blank">términos</Link>.</span>}
       {aviso && <div className="aviso info">Muy pronto podrás entrar con Google. Por ahora usa tu correo.</div>}
       <Error>{error}</Error>
     </div>
@@ -93,7 +93,9 @@ function AvisoPrivacidad({ acepto, alCambiar }) {
     <label className="casilla">
       <input type="checkbox" checked={acepto} onChange={(e) => alCambiar(e.target.checked)} />
       <span>
-        Acepto el aviso de privacidad (Ley N.° 29733).
+        Acepto el{' '}
+        <Link to="/privacidad" target="_blank">aviso de privacidad</Link> (Ley N.° 29733) y los{' '}
+        <Link to="/terminos" target="_blank">términos de uso</Link>.
       </span>
     </label>
   )
@@ -176,7 +178,7 @@ export function RegistroCliente() {
     if (!datos.nombre.trim()) return setError('Escribe tu nombre')
     if (!datos.correo.includes('@')) return setError('Escribe un correo válido')
     if (datos.password.length < 6) return setError('La contraseña debe tener al menos 6 caracteres')
-    if (!acepto) return setError('Para crear tu cuenta debes aceptar el aviso de privacidad')
+    if (!acepto) return setError('Para crear tu cuenta debes aceptar el aviso de privacidad y los términos')
     setEnviando(true)
     try {
       await registrarCliente({ ...datos, correo: datos.correo.trim(), aceptoPrivacidad: true })
@@ -252,7 +254,7 @@ export function RegistroNegocio() {
     if (puesto.latitud === '' || puesto.longitud === '') return setError('Marca en el mapa dónde está tu puesto, así los clientes te encuentran')
     if (!cobros.efectivo && !aSolicitud(cobros).metodos.length) return setError('Acepta al menos una forma de pago')
     if (errorCobros(cobros)) return setError(errorCobros(cobros))
-    if (!acepto) return setError('Debes aceptar el aviso de privacidad')
+    if (!acepto) return setError('Debes aceptar el aviso de privacidad y los términos')
     setEnviando(true)
     try {
       await registrarNegocio({

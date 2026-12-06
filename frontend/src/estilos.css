@@ -3596,3 +3596,11 @@ p,
   border-color: var(--acento);
   border-width: 2.5px;
 }
+
+.lista-legal {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 20px;
+  margin: 0;
+}

@@ -24,6 +24,8 @@ const AvisosNegocio = lazy(() => import('./paginas/negocio/Avisos'))
 const MiPuesto = lazy(() => import('./paginas/negocio/MiPuesto'))
 const FichaCliente = lazy(() => import('./paginas/admin/Control').then((m) => ({ default: m.FichaCliente })))
 const Control = lazy(() => import('./paginas/admin/Control').then((m) => ({ default: m.Control })))
+const Privacidad = lazy(() => import('./paginas/legal/Legal').then((m) => ({ default: m.Privacidad })))
+const Terminos = lazy(() => import('./paginas/legal/Legal').then((m) => ({ default: m.Terminos })))
 const AdminArea = lazy(() => import('./paginas/admin/Admin'))
 const FichaPuesto = lazy(() => import('./paginas/admin/Admin').then((m) => ({ default: m.FichaPuesto })))
 const Puestos = lazy(() => import('./paginas/admin/Admin').then((m) => ({ default: m.Puestos })))
@@ -90,6 +92,8 @@ export default function App() {
 
   return (
     <Routes>
+      <Route path="/privacidad" element={<Privacidad />} />
+      <Route path="/terminos" element={<Terminos />} />
       <Route element={<SoloInvitados />}>
         <Route path="/ingresar" element={<Ingresar />} />
         <Route path="/registro" element={<RegistroCliente />} />
