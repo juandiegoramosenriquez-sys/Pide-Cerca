@@ -32,3 +32,7 @@ Para usar otra dirección del backend, crea un archivo `.env` con `VITE_API_URL=
 ## Instalable (PWA)
 
 Incluye `manifest.webmanifest`, íconos y `sw.js`. Al publicarla con HTTPS se puede instalar desde el navegador o convertir en APK con PWABuilder.
+
+## Publicación
+
+Se publica en Vercel con la carpeta frontend como raíz. Variables: VITE_API_URL y VITE_SUPABASE_URL.
