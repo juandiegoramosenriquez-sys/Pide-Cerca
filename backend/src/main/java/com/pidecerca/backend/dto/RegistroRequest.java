@@ -6,5 +6,6 @@ public record RegistroRequest(
         String correo,
         String password,
         String telefono,
-        Boolean aceptoPrivacidad) {
+        Boolean aceptoPrivacidad,
+        String codigoToken) {
 }

@@ -10,7 +10,10 @@ import com.pidecerca.backend.dto.UsuarioResponse;
 import com.pidecerca.backend.entity.Usuario;
 import com.pidecerca.backend.entity.Negocio;
 import com.pidecerca.backend.dto.SupabaseLoginRequest;
+import com.pidecerca.backend.dto.RestablecerRequest;
 import com.pidecerca.backend.service.AuthService;
+import com.pidecerca.backend.service.ConfirmadorCorreo;
+import com.pidecerca.backend.service.RestablecerService;
 import com.pidecerca.backend.service.IngresoSupabaseService;
 import com.pidecerca.backend.service.JwtService;
 import com.pidecerca.backend.service.LimiteRegistro;
@@ -31,6 +34,8 @@ public class AuthController {
     private final UsuarioActualService usuarioActualService;
     private final NegocioService negocioService;
     private final LimiteRegistro limiteRegistro;
+    private final ConfirmadorCorreo confirmadorCorreo;
+    private final RestablecerService restablecerService;
 
     public AuthController(
             AuthService authService,
@@ -38,7 +43,11 @@ public class AuthController {
             NegocioService negocioService,
             IngresoSupabaseService ingresoSupabaseService,
             JwtService jwtService,
-            LimiteRegistro limiteRegistro) {
+            LimiteRegistro limiteRegistro,
+            ConfirmadorCorreo confirmadorCorreo,
+            RestablecerService restablecerService) {
+        this.confirmadorCorreo = confirmadorCorreo;
+        this.restablecerService = restablecerService;
         this.limiteRegistro = limiteRegistro;
         this.ingresoSupabaseService = ingresoSupabaseService;
         this.jwtService = jwtService;
@@ -58,6 +67,7 @@ public class AuthController {
     public LoginResponse registrar(@RequestBody RegistroRequest request, HttpServletRequest http) {
 
         limiteRegistro.permitir(http.getRemoteAddr());
+        confirmadorCorreo.exigir(request == null ? null : request.correo(), request == null ? null : request.codigoToken());
 
         Usuario usuario = authService.registrar(request);
         String token = authService.login(usuario.getCorreo(), request.password());
@@ -70,6 +80,8 @@ public class AuthController {
     public LoginResponse registrarNegocio(@RequestBody RegistroNegocioRequest request, HttpServletRequest http) {
 
         limiteRegistro.permitir(http.getRemoteAddr());
+        RegistroRequest dueno = request == null ? null : request.propietario();
+        confirmadorCorreo.exigir(dueno == null ? null : dueno.correo(), dueno == null ? null : dueno.codigoToken());
 
         Negocio negocio = negocioService.registrarSolicitud(request);
         Usuario usuario = negocio.getPropietario();
@@ -97,6 +109,13 @@ public class AuthController {
         Usuario usuario = ingresoSupabaseService.ingresar(request);
         String token = jwtService.generarToken(usuario.getCorreo(), usuario.getRol());
         return new LoginResponse(token, UsuarioResponse.de(usuario));
+    }
+
+    @PostMapping("/auth/restablecer")
+    public Map<String, String> restablecer(@RequestBody RestablecerRequest request, HttpServletRequest http) {
+        limiteRegistro.permitir(http.getRemoteAddr());
+        restablecerService.restablecer(request);
+        return Map.of("estado", "ok");
     }
 
     @GetMapping("/auth/me")

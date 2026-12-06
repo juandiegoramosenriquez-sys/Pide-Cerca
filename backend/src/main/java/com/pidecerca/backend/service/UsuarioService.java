@@ -75,6 +75,7 @@ public class UsuarioService {
                         request.correo(),
                         request.password(),
                         request.telefono(),
+                        null,
                         null
                 ),
                 rol

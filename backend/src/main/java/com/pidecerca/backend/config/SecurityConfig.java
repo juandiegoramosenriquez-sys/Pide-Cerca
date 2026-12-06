@@ -91,7 +91,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/registro-negocio", "/api/auth/login", "/api/auth/supabase").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/registro-negocio", "/api/auth/login", "/api/auth/supabase", "/api/auth/restablecer").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/salud").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/imagenes/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/imagenes").hasAnyRole(NEGOCIO, ADMIN)

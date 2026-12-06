@@ -7,6 +7,7 @@ import { iniciales } from './util/formato'
 import { LifeBuoy, Lock, Monitor, User } from 'lucide-react'
 
 const Ingresar = lazy(() => import('./paginas/acceso/Acceso').then((m) => ({ default: m.Ingresar })))
+const Recuperar = lazy(() => import('./paginas/acceso/Acceso').then((m) => ({ default: m.Recuperar })))
 const RegistroCliente = lazy(() => import('./paginas/acceso/Acceso').then((m) => ({ default: m.RegistroCliente })))
 const RegistroNegocio = lazy(() => import('./paginas/acceso/Acceso').then((m) => ({ default: m.RegistroNegocio })))
 const ClienteArea = lazy(() => import('./paginas/cliente/Cliente'))
@@ -96,6 +97,7 @@ export default function App() {
       <Route path="/terminos" element={<Terminos />} />
       <Route element={<SoloInvitados />}>
         <Route path="/ingresar" element={<Ingresar />} />
+        <Route path="/recuperar" element={<Recuperar />} />
         <Route path="/registro" element={<RegistroCliente />} />
         <Route path="/registro-negocio" element={<RegistroNegocio />} />
       </Route>

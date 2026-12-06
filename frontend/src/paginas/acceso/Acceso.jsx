@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { googleListo, irAGoogle, respuestaDeGoogle } from '../../util/supabase'
+import { useEffect, useRef, useState } from 'react'
+import { api } from '../../api'
+import { confirmarCodigo, correoPorCodigo, enviarCodigo, googleListo, irAGoogle, respuestaDeGoogle } from '../../util/supabase'
 import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Store } from 'lucide-react'
 import { inicioDe, useSesion } from '../../contexto/Sesion'
@@ -88,6 +89,74 @@ function CampoClave({ id, valor, alCambiar, etiqueta = 'Contraseña', nueva = fa
   )
 }
 
+function PasoCodigo({ correo, alConfirmar, alVolver }) {
+  const [codigo, setCodigo] = useState('')
+  const [error, setError] = useState('')
+  const [aviso, setAviso] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [espera, setEspera] = useState(60)
+
+  useEffect(() => {
+    if (espera <= 0) return
+    const t = setTimeout(() => setEspera((n) => n - 1), 1000)
+    return () => clearTimeout(t)
+  }, [espera])
+
+  async function confirmar(e) {
+    e.preventDefault()
+    setError('')
+    if (codigo.replace(/\s+/g, '').length < 6) return setError('Escribe el código completo')
+    setEnviando(true)
+    try {
+      const token = await confirmarCodigo(correo, codigo)
+      await alConfirmar(token)
+    } catch (err) {
+      setError(err.message)
+      setEnviando(false)
+    }
+  }
+
+  async function reenviar() {
+    setError('')
+    setAviso('')
+    try {
+      await enviarCodigo(correo, true)
+      setAviso('Te enviamos otro código')
+      setEspera(60)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  return (
+    <form className="tarjeta formulario" onSubmit={confirmar}>
+      <h2>Revisa tu correo</h2>
+      <p className="sub">Te enviamos un código de 6 números a <b style={{ overflowWrap: 'anywhere' }}>{correo}</b>. Si no lo ves, mira en spam.</p>
+      <Error>{error}</Error>
+      {aviso && <div className="aviso info">{aviso}</div>}
+      <div className="campo">
+        <label htmlFor="codigo">Código</label>
+        <input
+          id="codigo"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={8}
+          value={codigo}
+          onChange={(e) => setCodigo(e.target.value.replace(/[^0-9 ]/g, ''))}
+          style={{ fontSize: 26, letterSpacing: 6, textAlign: 'center' }}
+        />
+      </div>
+      <BotonCarga cargando={enviando}>Confirmar</BotonCarga>
+      <button type="button" className="boton secundario ancho" disabled={espera > 0} onClick={reenviar}>
+        {espera > 0 ? `Enviar otro código en ${espera} s` : 'Enviar otro código'}
+      </button>
+      <button type="button" className="boton secundario ancho" onClick={alVolver}>
+        Cambiar mi correo
+      </button>
+    </form>
+  )
+}
+
 function AvisoPrivacidad({ acepto, alCambiar }) {
   return (
     <label className="casilla">
@@ -141,6 +210,7 @@ export function Ingresar() {
           </div>
           <CampoClave id="clave" valor={password} alCambiar={setPassword} />
           <BotonCarga cargando={enviando}>Entrar</BotonCarga>
+          {correoPorCodigo && <Link to="/recuperar" className="sub centrado">¿Olvidaste tu contraseña?</Link>}
         </form>
         <p className="sub centrado">
           ¿No tienes cuenta? <Link to="/registro">Regístrate gratis</Link>
@@ -167,6 +237,8 @@ export function RegistroCliente() {
   const [acepto, setAcepto] = useState(false)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [fase, setFase] = useState('datos')
+  const confirmado = useRef({ correo: '', token: '' })
 
   function cambiar(campo, valor) {
     setDatos((d) => ({ ...d, [campo]: valor }))
@@ -181,13 +253,46 @@ export function RegistroCliente() {
     if (!acepto) return setError('Para crear tu cuenta debes aceptar el aviso de privacidad y los términos')
     setEnviando(true)
     try {
-      await registrarCliente({ ...datos, correo: datos.correo.trim(), aceptoPrivacidad: true })
-      pedirPermisoNotificaciones()
-      navegar('/', { replace: true })
+      const correo = datos.correo.trim()
+      if (correoPorCodigo && confirmado.current.correo !== correo.toLowerCase()) {
+        await enviarCodigo(correo, true)
+        setFase('codigo')
+        setEnviando(false)
+        return
+      }
+      await crear(confirmado.current.token)
     } catch (err) {
       setError(err.message)
       setEnviando(false)
     }
+  }
+
+  async function crear(token) {
+    await registrarCliente({ ...datos, correo: datos.correo.trim(), aceptoPrivacidad: true, codigoToken: token || null })
+    pedirPermisoNotificaciones()
+    navegar('/', { replace: true })
+  }
+
+  async function alConfirmar(token) {
+    confirmado.current = { correo: datos.correo.trim().toLowerCase(), token }
+    try {
+      await crear(token)
+    } catch (err) {
+      setFase('datos')
+      setError(err.message)
+      setEnviando(false)
+    }
+  }
+
+  if (fase === 'codigo') {
+    return (
+      <div className="acceso">
+        <div className="acceso-caja">
+          <Cabecera />
+          <PasoCodigo correo={datos.correo.trim()} alConfirmar={alConfirmar} alVolver={() => setFase('datos')} />
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -220,7 +325,7 @@ export function RegistroCliente() {
           </div>
           <CampoClave id="r-clave" valor={datos.password} alCambiar={(v) => cambiar('password', v)} etiqueta="Contraseña (mínimo 6)" nueva />
           <AvisoPrivacidad acepto={acepto} alCambiar={setAcepto} />
-          <BotonCarga cargando={enviando}>Crear mi cuenta</BotonCarga>
+          <BotonCarga cargando={enviando}>{correoPorCodigo ? 'Continuar' : 'Crear mi cuenta'}</BotonCarga>
         </form>
         <div className="separador">o</div>
         <BotonGoogle />
@@ -242,6 +347,8 @@ export function RegistroNegocio() {
   const [acepto, setAcepto] = useState(false)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [fase, setFase] = useState('datos')
+  const confirmado = useRef({ correo: '', token: '' })
 
   async function enviar(e) {
     e.preventDefault()
@@ -257,16 +364,49 @@ export function RegistroNegocio() {
     if (!acepto) return setError('Debes aceptar el aviso de privacidad y los términos')
     setEnviando(true)
     try {
-      await registrarNegocio({
-        propietario: { ...dueno, correo: dueno.correo.trim(), aceptoPrivacidad: true },
-        negocio: { ...puesto, telefono: dueno.telefono, latitud: Number(puesto.latitud), longitud: Number(puesto.longitud) },
-        cobros: aSolicitud(cobros)
-      })
-      navegar('/negocio', { replace: true })
+      const correo = dueno.correo.trim()
+      if (correoPorCodigo && confirmado.current.correo !== correo.toLowerCase()) {
+        await enviarCodigo(correo, true)
+        setFase('codigo')
+        setEnviando(false)
+        return
+      }
+      await crear(confirmado.current.token)
     } catch (err) {
       setError(err.message)
       setEnviando(false)
     }
+  }
+
+  async function crear(token) {
+    await registrarNegocio({
+      propietario: { ...dueno, correo: dueno.correo.trim(), aceptoPrivacidad: true, codigoToken: token || null },
+      negocio: { ...puesto, telefono: dueno.telefono, latitud: Number(puesto.latitud), longitud: Number(puesto.longitud) },
+      cobros: aSolicitud(cobros)
+    })
+    navegar('/negocio', { replace: true })
+  }
+
+  async function alConfirmar(token) {
+    confirmado.current = { correo: dueno.correo.trim().toLowerCase(), token }
+    try {
+      await crear(token)
+    } catch (err) {
+      setFase('datos')
+      setError(err.message)
+      setEnviando(false)
+    }
+  }
+
+  if (fase === 'codigo') {
+    return (
+      <div className="acceso">
+        <div className="acceso-caja">
+          <Cabecera />
+          <PasoCodigo correo={dueno.correo.trim()} alConfirmar={alConfirmar} alVolver={() => setFase('datos')} />
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -330,10 +470,97 @@ export function RegistroNegocio() {
           <CamposCobros valor={cobros} alCambiar={setCobros} />
 
           <AvisoPrivacidad acepto={acepto} alCambiar={setAcepto} />
-          <BotonCarga cargando={enviando}>Enviar solicitud</BotonCarga>
+          <BotonCarga cargando={enviando}>{correoPorCodigo ? 'Continuar' : 'Enviar solicitud'}</BotonCarga>
         </form>
         <p className="sub" style={{ textAlign: 'center' }}>
           ¿Ya tienes cuenta? <Link to="/ingresar">Inicia sesión</Link>
+        </p>
+      </div>
+    </div>
+  )
+}
+
+export function Recuperar() {
+  useRolVisual('neutro')
+  const [fase, setFase] = useState('correo')
+  const [correo, setCorreo] = useState('')
+  const [token, setToken] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+
+  async function pedir(e) {
+    e.preventDefault()
+    setError('')
+    if (!correo.includes('@')) return setError('Escribe tu correo')
+    setEnviando(true)
+    try {
+      await enviarCodigo(correo.trim(), false)
+      setFase('codigo')
+    } catch (err) {
+      setError(err.message)
+    }
+    setEnviando(false)
+  }
+
+  async function guardar(e) {
+    e.preventDefault()
+    setError('')
+    if (password.length < 6) return setError('La contraseña debe tener al menos 6 caracteres')
+    setEnviando(true)
+    try {
+      await api('/auth/restablecer', { metodo: 'POST', cuerpo: { accessToken: token, nuevaPassword: password } })
+      setFase('listo')
+    } catch (err) {
+      setError(err.message)
+    }
+    setEnviando(false)
+  }
+
+  return (
+    <div className="acceso">
+      <div className="acceso-caja">
+        <Cabecera />
+        <div className="centrado">
+          <h1>Recupera tu contraseña</h1>
+          <p className="sub">Te enviamos un código a tu correo.</p>
+        </div>
+        {!correoPorCodigo && <div className="aviso info">Por ahora no está disponible. Escríbenos y te ayudamos.</div>}
+        {correoPorCodigo && fase === 'correo' && (
+          <form className="tarjeta formulario" onSubmit={pedir}>
+            <Error>{error}</Error>
+            <div className="campo">
+              <label htmlFor="rec-correo">Correo</label>
+              <input id="rec-correo" type="email" autoComplete="username" placeholder="tucorreo@gmail.com" value={correo} onChange={(e) => setCorreo(e.target.value)} />
+            </div>
+            <BotonCarga cargando={enviando}>Enviar código</BotonCarga>
+          </form>
+        )}
+        {correoPorCodigo && fase === 'codigo' && (
+          <PasoCodigo
+            correo={correo.trim()}
+            alConfirmar={async (t) => {
+              setToken(t)
+              setFase('clave')
+            }}
+            alVolver={() => setFase('correo')}
+          />
+        )}
+        {correoPorCodigo && fase === 'clave' && (
+          <form className="tarjeta formulario" onSubmit={guardar}>
+            <Error>{error}</Error>
+            <CampoClave id="rec-clave" valor={password} alCambiar={setPassword} etiqueta="Nueva contraseña (mínimo 6)" nueva />
+            <BotonCarga cargando={enviando}>Guardar contraseña</BotonCarga>
+          </form>
+        )}
+        {fase === 'listo' && (
+          <div className="tarjeta columna">
+            <div className="aviso info">Listo, tu contraseña quedó cambiada.</div>
+            <Link to="/ingresar" className="boton">Entrar</Link>
+          </div>
+        )}
+        <p className="sub centrado">
+          <Link to="/ingresar">Volver a ingresar</Link>
         </p>
       </div>
     </div>
