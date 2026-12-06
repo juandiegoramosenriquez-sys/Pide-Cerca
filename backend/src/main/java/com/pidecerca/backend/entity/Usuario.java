@@ -39,6 +39,8 @@ public class Usuario {
 
     private Integer faltas = 0;
 
+    private Integer maxPedidosActivos;
+
     private LocalDateTime sesionesDesde;
 
     @com.fasterxml.jackson.annotation.JsonIgnore
@@ -133,6 +135,14 @@ public class Usuario {
 
     public void setFaltas(int faltas) {
         this.faltas = faltas;
+    }
+
+    public Integer getMaxPedidosActivos() {
+        return maxPedidosActivos;
+    }
+
+    public void setMaxPedidosActivos(Integer maxPedidosActivos) {
+        this.maxPedidosActivos = maxPedidosActivos;
     }
 
     public LocalDateTime getSesionesDesde() {

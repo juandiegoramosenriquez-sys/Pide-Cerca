@@ -22,13 +22,23 @@ public class MigracionEsquema implements CommandLineRunner {
     @Override
     public void run(String... args) {
         ampliarEstadoDelPedido();
+        iniciarVersionDelPedido();
+    }
+
+    private void iniciarVersionDelPedido() {
+        try {
+            jdbc.execute("UPDATE pedido SET version = 0 WHERE version IS NULL");
+        } catch (Exception e) {
+            registro.debug("No se pudo iniciar la versión de los pedidos: {}", e.getMessage());
+        }
     }
 
     private void ampliarEstadoDelPedido() {
 
         String[] intentos = {
                 "ALTER TABLE pedido MODIFY COLUMN estado VARCHAR(30)",
-                "ALTER TABLE pedido ALTER COLUMN estado VARCHAR(30)"
+                "ALTER TABLE pedido ALTER COLUMN estado VARCHAR(30)",
+                "ALTER TABLE pedido ALTER COLUMN estado TYPE VARCHAR(30)"
         };
 
         for (String sentencia : intentos) {

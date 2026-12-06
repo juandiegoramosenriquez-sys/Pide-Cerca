@@ -2,6 +2,7 @@ package com.pidecerca.backend.service;
 
 import com.pidecerca.backend.entity.Notificacion;
 import com.pidecerca.backend.entity.Pedido;
+import com.pidecerca.backend.entity.Rol;
 import com.pidecerca.backend.entity.Usuario;
 import com.pidecerca.backend.exception.ApiException;
 import com.pidecerca.backend.repository.NotificacionRepository;
@@ -17,13 +18,26 @@ public class NotificacionService {
 
     private final NotificacionRepository notificacionRepository;
     private final UsuarioActualService usuarioActualService;
+    private final PushService pushService;
 
     public NotificacionService(
             NotificacionRepository notificacionRepository,
-            UsuarioActualService usuarioActualService) {
+            UsuarioActualService usuarioActualService,
+            PushService pushService) {
 
         this.notificacionRepository = notificacionRepository;
         this.usuarioActualService = usuarioActualService;
+        this.pushService = pushService;
+    }
+
+    private String rutaDe(Usuario usuario, Pedido pedido) {
+        if (Rol.CLIENTE.equals(usuario.getRol())) {
+            return pedido != null ? "/pedido/" + pedido.getId() : "/avisos";
+        }
+        if (Rol.NEGOCIO.equals(usuario.getRol())) {
+            return "/negocio";
+        }
+        return "/";
     }
 
     public Notificacion crear(Usuario usuario, Pedido pedido, String titulo, String mensaje) {
@@ -40,7 +54,9 @@ public class NotificacionService {
         notificacion.setLeida(false);
         notificacion.setFecha(LocalDateTime.now());
 
-        return notificacionRepository.save(notificacion);
+        Notificacion guardada = notificacionRepository.save(notificacion);
+        pushService.enviar(usuario, titulo, mensaje, rutaDe(usuario, pedido));
+        return guardada;
     }
 
     public Notificacion crearDePuesto(Usuario usuario, Long negocioId, String titulo, String mensaje) {
@@ -51,7 +67,9 @@ public class NotificacionService {
         notificacion.setMensaje(mensaje);
         notificacion.setLeida(false);
         notificacion.setFecha(LocalDateTime.now());
-        return notificacionRepository.save(notificacion);
+        Notificacion guardada = notificacionRepository.save(notificacion);
+        pushService.enviar(usuario, titulo, mensaje, "/puesto/" + negocioId);
+        return guardada;
     }
 
     public List<Notificacion> listarTodas() {

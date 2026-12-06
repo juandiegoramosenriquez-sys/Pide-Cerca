@@ -58,8 +58,6 @@ Estilo suave y fino: bordes delgados, esquinas pequeñas, sin degradados. Modo c
 1. `1-iniciar-backend.bat` enciende el backend (puerto 8080). Espera a ver "Started BackendApplication".
 2. `2-iniciar-web.bat` enciende la web (puerto 5173).
 3. `3-ver-en-celular.bat` abre la web en el celular conectado por cable USB.
-4. `4-copia-de-seguridad.bat` guarda una copia de la base de datos en la carpeta `respaldos` (Git la ignora).
-5. `5-restaurar-copia.bat` devuelve la base a una copia anterior.
 
 Las claves van en `backend/secrets.properties` (usa `secrets.example.properties` como guía). Ese archivo nunca se sube a GitHub.
 
@@ -80,7 +78,7 @@ mvnw test -Dtest=ReglasTest,PedidoServiceTest
 - [x] Paso 5: Pantallas del cliente
 - [x] Paso 6: Pantallas del negocio
 - [x] Paso 7: Panel del administrador
-- [x] Paso 8: Control del admin, faltas, reclamos, avisos, calificaciones y copias de seguridad
+- [x] Paso 8: Control del admin, faltas, reclamos, avisos y calificaciones
 - [ ] Paso 9: Publicar en internet con https, pago real y generar el APK
 
 ## Documentación

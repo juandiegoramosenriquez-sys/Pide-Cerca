@@ -8,6 +8,7 @@ import { METODOS, distancia, soles } from '../../util/formato'
 import { BILLETERAS } from '../../util/metodos'
 import { AVISO_METROS, aPie, metrosAlPuesto, puntoGuardado } from '../../util/ubicacion'
 import { minutosHasta } from '../../util/ruta'
+import { pedirPermisoNotificaciones } from '../../util/sonido'
 import { useCliente } from './Cliente'
 
 function usePuesto(id) {
@@ -123,6 +124,7 @@ export default function Carrito() {
       })
       vaciar()
       revisar()
+      pedirPermisoNotificaciones()
       mostrar('¡Pedido enviado!')
       navegar(`/pedido/${pedido.id}`, { replace: true })
     } catch (e) {
@@ -243,7 +245,7 @@ export default function Carrito() {
       <span className="mini">Máximo {ajustes.maxPorProducto} por producto y {ajustes.maxPorPedido} por pedido.</span>
       <div className="campo">
         <label htmlFor="notas">Nota para el puesto (opcional)</label>
-        <textarea id="notas" placeholder="Sin cebolla, con harta crema…" value={carrito.notas} onChange={(e) => setNotas(e.target.value)} />
+        <textarea id="notas" maxLength={200} placeholder="Sin cebolla, con harta crema…" value={carrito.notas} onChange={(e) => setNotas(e.target.value)} />
       </div>
       {resumen}
       {!abierto && <AvisoCerrado />}

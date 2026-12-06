@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS usuario (
     fecha_privacidad DATETIME(6),
     fecha_cambio_password DATETIME(6),
     faltas INT,
+    max_pedidos_activos INT,
     sesiones_desde DATETIME(6)
 ) ENGINE = InnoDB;
 
@@ -144,6 +145,16 @@ CREATE TABLE IF NOT EXISTS notificacion (
     CONSTRAINT fk_notificacion_pedido FOREIGN KEY (pedido_id) REFERENCES pedido (id)
 ) ENGINE = InnoDB;
 
+CREATE TABLE IF NOT EXISTS suscripcion_push (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id BIGINT,
+    endpoint VARCHAR(600) NOT NULL UNIQUE,
+    p256dh VARCHAR(255) NOT NULL,
+    auth VARCHAR(100) NOT NULL,
+    fecha DATETIME(6),
+    CONSTRAINT fk_suscripcion_push_usuario FOREIGN KEY (usuario_id) REFERENCES usuario (id)
+) ENGINE = InnoDB;
+
 CREATE TABLE IF NOT EXISTS registro_accion (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     fecha DATETIME(6),
@@ -173,7 +184,8 @@ CREATE TABLE IF NOT EXISTS ajustes (
     reclamos_por_dia INT,
     minutos_para_pagar INT,
     falta_por_no_pagar INT,
-    minutos_revision_pago INT
+    minutos_revision_pago INT,
+    max_pedidos_activos INT
 ) ENGINE = InnoDB;
 
 CREATE TABLE IF NOT EXISTS reclamo (

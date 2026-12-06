@@ -26,6 +26,10 @@ import java.util.Set;
 public class PedidoService {
 
 
+    private static final List<EstadoPedido> ESTADOS_EN_CURSO = List.of(
+            EstadoPedido.PENDIENTE, EstadoPedido.ESPERANDO_PAGO, EstadoPedido.ACEPTADO,
+            EstadoPedido.EN_PREPARACION, EstadoPedido.LISTO_PARA_RECOGER);
+
     private static final Set<String> METODOS_PAGO = new java.util.HashSet<>(List.of("EFECTIVO"));
 
     static {
@@ -174,6 +178,21 @@ public class PedidoService {
         if (!recibe) {
             throw ApiException.solicitudInvalida("Este puesto no recibe pagos con "
                     + ("EFECTIVO".equals(metodo) ? "efectivo" : MetodosDigitales.nombre(metodo)));
+        }
+
+        if (request.notas() != null && request.notas().trim().length() > Limites.MAXIMO_LARGO_NOTA) {
+            throw ApiException.solicitudInvalida("La nota puede tener hasta " + Limites.MAXIMO_LARGO_NOTA + " letras");
+        }
+
+        int limiteGeneral = ajustes.getMaxPedidosActivos();
+        int limitePedidos = cliente.getMaxPedidosActivos() == null
+                ? limiteGeneral
+                : Math.min(limiteGeneral, cliente.getMaxPedidosActivos());
+
+        if (pedidoRepository.countByUsuarioIdAndEstadoIn(cliente.getId(), ESTADOS_EN_CURSO) >= limitePedidos) {
+            throw ApiException.solicitudInvalida("Ya tienes " + limitePedidos
+                    + (limitePedidos == 1 ? " pedido en curso" : " pedidos en curso")
+                    + ". Espera a que termine uno para pedir otro");
         }
 
         if ("EFECTIVO".equals(metodo) && cliente.getFaltas() >= ajustes.getFaltasBloqueanEfectivo()) {
@@ -738,10 +757,10 @@ public class PedidoService {
         pedido.setMotivoCancelacion(motivo);
 
         pagoRepository.findByPedidoId(pedido.getId()).ifPresent(pago -> {
-            if (pago.getEstado() == EstadoPago.PAGADO) {
+            if (pago.getEstado() == EstadoPago.PAGADO && !"EFECTIVO".equals(pago.getMetodo())) {
                 pago.setEstado(EstadoPago.REEMBOLSADO);
                 pagoRepository.save(pago);
-            } else if (pago.getEstado() == EstadoPago.PENDIENTE) {
+            } else if (pago.getEstado() == EstadoPago.PENDIENTE || "EFECTIVO".equals(pago.getMetodo())) {
                 pago.setEstado(EstadoPago.FALLIDO);
                 pagoRepository.save(pago);
             }

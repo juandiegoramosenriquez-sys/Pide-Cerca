@@ -144,6 +144,7 @@ export default function Inicio() {
 
       <PedidoEnCurso />
 
+
       <div className="busqueda-compacta">
         <button type="button" className="busqueda-boton" onClick={() => setBuscando(true)}>
           <Search size={20} />

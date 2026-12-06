@@ -56,18 +56,18 @@ export default function Mapa({ puestos = [], yo, radio, alto = 320, alElegir, un
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <Encuadre puntos={puntos} centro={centro} />
-        {camino && <Polyline positions={camino} pathOptions={{ color: '#2563EB', weight: 5, opacity: 0.9 }} />}
+        {camino && <Polyline positions={camino} pathOptions={{ color: '#2F6FB3', weight: 5, opacity: 0.9 }} />}
         {camino && yo && destino && (
           <>
-            <Polyline positions={[[yo.lat, yo.lng], camino[0]]} pathOptions={{ color: '#2563EB', weight: 3, dashArray: '4 6' }} />
-            <Polyline positions={[camino[camino.length - 1], destino]} pathOptions={{ color: '#2563EB', weight: 3, dashArray: '4 6' }} />
+            <Polyline positions={[[yo.lat, yo.lng], camino[0]]} pathOptions={{ color: '#2F6FB3', weight: 3, dashArray: '4 6' }} />
+            <Polyline positions={[camino[camino.length - 1], destino]} pathOptions={{ color: '#2F6FB3', weight: 3, dashArray: '4 6' }} />
           </>
         )}
-        {unir && !camino && yo && destino && <Polyline positions={[[yo.lat, yo.lng], destino]} pathOptions={{ color: '#2563EB', weight: 3, dashArray: '6 8' }} />}
+        {unir && !camino && yo && destino && <Polyline positions={[[yo.lat, yo.lng], destino]} pathOptions={{ color: '#2F6FB3', weight: 3, dashArray: '6 8' }} />}
         {yo && (
           <>
             <Marker position={[yo.lat, yo.lng]} icon={iconoYo} />
-            {radio > 0 && <Circle center={[yo.lat, yo.lng]} radius={radio} pathOptions={{ color: '#EA580C', weight: 1, fillOpacity: 0.06 }} />}
+            {radio > 0 && <Circle center={[yo.lat, yo.lng]} radius={radio} pathOptions={{ color: '#2F6FB3', weight: 1, fillOpacity: 0.06 }} />}
           </>
         )}
         {conUbicacion.map((p) => (

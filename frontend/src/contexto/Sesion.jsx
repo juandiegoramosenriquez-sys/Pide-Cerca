@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { api, configurarExpiracion, guardarToken, leerToken } from '../api'
+import { quitarPushSilencioso } from '../util/push'
 
 const SesionContexto = createContext(null)
 
@@ -13,14 +14,19 @@ export function SesionProveedor({ children }) {
   const [usuario, setUsuario] = useState(null)
   const [cargando, setCargando] = useState(true)
 
-  const salir = useCallback(() => {
+  const expirar = useCallback(() => {
     guardarToken(null)
     setUsuario(null)
   }, [])
 
+  const salir = useCallback(() => {
+    setUsuario(null)
+    quitarPushSilencioso().finally(() => guardarToken(null))
+  }, [])
+
   useEffect(() => {
-    configurarExpiracion(salir)
-  }, [salir])
+    configurarExpiracion(expirar)
+  }, [expirar])
 
   useEffect(() => {
     async function iniciar() {
@@ -31,13 +37,13 @@ export function SesionProveedor({ children }) {
       try {
         setUsuario(await api('/auth/me'))
       } catch {
-        salir()
+        expirar()
       } finally {
         setCargando(false)
       }
     }
     iniciar()
-  }, [salir])
+  }, [expirar])
 
   function entrar(respuesta) {
     guardarToken(respuesta.token)

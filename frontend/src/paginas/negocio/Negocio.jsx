@@ -1,9 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { BarChart3, Bell, BellRing, ClipboardList, Clock, LogOut, Store, UtensilsCrossed } from 'lucide-react'
+import { BarChart3, Bell, BellRing, ClipboardList, Clock, Store, UtensilsCrossed } from 'lucide-react'
 import { api } from '../../api'
 import { useAviso } from '../../contexto/Aviso'
-import { useSesion } from '../../contexto/Sesion'
 import { useRolVisual } from '../../contexto/Tema'
 import { Barra, Marco } from '../../componentes/Marco'
 import { Cargando } from '../../componentes/Ui'
@@ -18,7 +17,6 @@ export function useNegocio() {
 
 function EnRevision({ negocio }) {
   useRolVisual('negocio')
-  const { salir } = useSesion()
   const rechazado = negocio.estadoAprobacion === 'RECHAZADO'
   return (
     <div className="app">
@@ -42,10 +40,6 @@ function EnRevision({ negocio }) {
         </section>
         <button className="boton secundario" onClick={() => window.location.reload()}>
           Volver a revisar
-        </button>
-        <button className="boton peligro" onClick={salir}>
-          <LogOut size={20} />
-          Cerrar sesión
         </button>
       </main>
     </div>
@@ -301,11 +295,10 @@ function BotonAbierto() {
 
   return (
     <button
-      className="barra-boton"
+      className={'barra-boton barra-estado' + (negocio.abierto ? ' abierto' : '')}
       onClick={alternar}
       disabled={ocupado}
       aria-label={negocio.abierto ? 'Cerrar mi puesto' : 'Abrir mi puesto'}
-      style={negocio.abierto ? { background: 'var(--ok-solido)', color: '#fff', border: 0 } : undefined}
     >
       <span className="punto" />
       {negocio.abierto ? 'Abierto' : 'Cerrado'}

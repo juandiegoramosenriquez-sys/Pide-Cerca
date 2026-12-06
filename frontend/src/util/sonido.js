@@ -1,3 +1,5 @@
+import { activarPushSilencioso } from './push'
+
 let contexto = null
 
 function obtener() {
@@ -46,7 +48,6 @@ export function sonarAviso() {
 async function mostrarNotificacion(titulo, opciones) {
   const registro = await navigator.serviceWorker?.getRegistration()
   if (registro) await registro.showNotification(titulo, opciones)
-  else new Notification(titulo, opciones)
 }
 
 export function notificarSistema(titulo, cuerpo) {
@@ -61,7 +62,7 @@ export function notificarSistema(titulo, cuerpo) {
 
 export function pedirPermisoNotificaciones() {
   try {
-    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {})
+    activarPushSilencioso()
   } catch {
     return
   }

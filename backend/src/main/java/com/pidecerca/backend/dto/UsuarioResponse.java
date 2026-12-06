@@ -17,6 +17,7 @@ public class UsuarioResponse {
     private LocalDateTime fechaRegistro;
     private LocalDateTime proximoCambioPassword;
     private int faltas;
+    private Integer maxPedidosActivos;
 
     public UsuarioResponse() {
     }
@@ -54,6 +55,7 @@ public class UsuarioResponse {
         );
         r.proximoCambioPassword = Limites.proximoCambio(usuario.getFechaCambioPassword());
         r.faltas = usuario.getFaltas();
+        r.maxPedidosActivos = usuario.getMaxPedidosActivos();
         return r;
     }
 
@@ -74,6 +76,10 @@ public class UsuarioResponse {
 
     public int getFaltas() {
         return faltas;
+    }
+
+    public Integer getMaxPedidosActivos() {
+        return maxPedidosActivos;
     }
 
     public Long getId() {

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { LifeBuoy, Lock, MapPin, Store, User } from 'lucide-react'
+import { LifeBuoy, Lock, MapPin, Monitor, Store, User } from 'lucide-react'
 import { api } from '../../api'
 import { useAviso } from '../../contexto/Aviso'
 import { SubirFoto } from '../../componentes/Foto'
 import CamposCobros, { aSolicitud, desdeRespuesta, errorCobros } from '../../componentes/CamposCobros'
-import MiCuenta, { AyudaCuenta } from '../../componentes/MiCuenta'
+import MiCuenta, { AyudaCuenta, PantallaCuenta } from '../../componentes/MiCuenta'
 import SelectorUbicacion from '../../componentes/SelectorUbicacion'
 import SelectorHorario, { horarioDe } from '../../componentes/SelectorHorario'
 import { BotonCarga, Error, Interruptor } from '../../componentes/Ui'
@@ -16,6 +16,7 @@ const PESTANAS = [
   { clave: 'puesto', texto: 'Puesto', icono: Store },
   { clave: 'ubicacion', texto: 'Ubicación', icono: MapPin },
   { clave: 'cuenta', texto: 'Cuenta', icono: User },
+  { clave: 'pantalla', texto: 'Pantalla', icono: Monitor },
   { clave: 'ayuda', texto: 'Ayuda', icono: LifeBuoy }
 ]
 
@@ -290,6 +291,7 @@ export default function MiPuesto() {
       )}
       {pestana === 'ubicacion' && <PestanaUbicacion />}
       {pestana === 'cuenta' && <MiCuenta />}
+      {pestana === 'pantalla' && <PantallaCuenta />}
       {pestana === 'ayuda' && <AyudaCuenta />}
     </>
   )

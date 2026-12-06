@@ -243,6 +243,53 @@ class PedidoServiceTest {
     }
 
     @Test
+    void noPermiteMasPedidosEnCursoQueElLimite() {
+        when(pedidoRepository.countByUsuarioIdAndEstadoIn(any(), any())).thenReturn(6L);
+        String mensaje = mensajeDe(() -> servicio.crear(cliente, pedido("YAPE", null, null, item(1, 1))));
+        assertTrue(mensaje.contains("pedidos en curso"));
+    }
+
+    @Test
+    void conMenosPedidosEnCursoSigueAdelante() {
+        when(pedidoRepository.countByUsuarioIdAndEstadoIn(any(), any())).thenReturn(5L);
+        String mensaje = mensajeDe(() -> servicio.crear(cliente, pedido("YAPE", null, null, item(1, 1))));
+        assertFalse(mensaje.contains("pedidos en curso"));
+    }
+
+    @Test
+    void respetaElLimitePersonalDelCliente() {
+        cliente.setMaxPedidosActivos(1);
+        when(pedidoRepository.countByUsuarioIdAndEstadoIn(any(), any())).thenReturn(1L);
+        String mensaje = mensajeDe(() -> servicio.crear(cliente, pedido("YAPE", null, null, item(1, 1))));
+        assertTrue(mensaje.contains("1 pedido en curso"));
+    }
+
+    @Test
+    void elLimitePersonalNoPuedeSuperarAlDelSistema() {
+        cliente.setMaxPedidosActivos(9);
+        when(pedidoRepository.countByUsuarioIdAndEstadoIn(any(), any())).thenReturn(6L);
+        String mensaje = mensajeDe(() -> servicio.crear(cliente, pedido("YAPE", null, null, item(1, 1))));
+        assertTrue(mensaje.contains("6 pedidos en curso"));
+    }
+
+    @Test
+    void rechazaUnaNotaDemasiadoLarga() {
+        CrearPedidoRequest solicitud = new CrearPedidoRequest(1L, "a".repeat(201), "YAPE", null, null, List.of(item(1, 1)));
+        String mensaje = mensajeDe(() -> servicio.crear(cliente, solicitud));
+        assertTrue(mensaje.contains("nota"));
+    }
+
+    @Test
+    void cancelarUnPedidoEnEfectivoNoLoMarcaComoReembolsado() {
+        cliente.setId(5L);
+        Pedido pedido = pedidoPorPagar();
+        pedido.getPago().setMetodo("EFECTIVO");
+        pedido.getPago().setEstado(EstadoPago.PAGADO);
+        servicio.cancelar(cliente, 7L);
+        assertEquals(EstadoPago.FALLIDO, pedido.getPago().getEstado());
+    }
+
+    @Test
     void unPuestoSinYapeNoRecibePagosPorYape() {
         negocio.getCobros().clear();
         String mensaje = mensajeDe(() -> servicio.crear(cliente, pedido("YAPE", null, null, item(1, 1))));

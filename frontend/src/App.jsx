@@ -2,7 +2,7 @@ import { lazy, useState } from 'react'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { inicioDe, useSesion } from './contexto/Sesion'
 import { Cargando } from './componentes/Ui'
-import { AyudaCuenta, BotonSalir, ClaveCuenta, DatosCuenta, PantallaCuenta } from './componentes/MiCuenta'
+import { AyudaCuenta, ClaveCuenta, DatosCuenta, PantallaCuenta } from './componentes/MiCuenta'
 import { iniciales } from './util/formato'
 import { LifeBuoy, Lock, Monitor, User } from 'lucide-react'
 
@@ -80,7 +80,6 @@ function PerfilCliente() {
       {pestana === 'clave' && <ClaveCuenta />}
       {pestana === 'pantalla' && <PantallaCuenta />}
       {pestana === 'ayuda' && <AyudaCuenta />}
-      <BotonSalir />
     </>
   )
 }

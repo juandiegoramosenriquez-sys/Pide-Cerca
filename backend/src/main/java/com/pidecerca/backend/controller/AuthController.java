@@ -13,6 +13,7 @@ import com.pidecerca.backend.dto.SupabaseLoginRequest;
 import com.pidecerca.backend.service.AuthService;
 import com.pidecerca.backend.service.IngresoSupabaseService;
 import com.pidecerca.backend.service.JwtService;
+import com.pidecerca.backend.service.LimiteRegistro;
 import com.pidecerca.backend.service.NegocioService;
 import com.pidecerca.backend.service.UsuarioActualService;
 import org.springframework.http.HttpStatus;
@@ -29,13 +30,16 @@ public class AuthController {
     private final JwtService jwtService;
     private final UsuarioActualService usuarioActualService;
     private final NegocioService negocioService;
+    private final LimiteRegistro limiteRegistro;
 
     public AuthController(
             AuthService authService,
             UsuarioActualService usuarioActualService,
             NegocioService negocioService,
             IngresoSupabaseService ingresoSupabaseService,
-            JwtService jwtService) {
+            JwtService jwtService,
+            LimiteRegistro limiteRegistro) {
+        this.limiteRegistro = limiteRegistro;
         this.ingresoSupabaseService = ingresoSupabaseService;
         this.jwtService = jwtService;
 
@@ -51,7 +55,9 @@ public class AuthController {
 
     @PostMapping("/auth/registro")
     @ResponseStatus(HttpStatus.CREATED)
-    public LoginResponse registrar(@RequestBody RegistroRequest request) {
+    public LoginResponse registrar(@RequestBody RegistroRequest request, HttpServletRequest http) {
+
+        limiteRegistro.permitir(http.getRemoteAddr());
 
         Usuario usuario = authService.registrar(request);
         String token = authService.login(usuario.getCorreo(), request.password());
@@ -61,7 +67,9 @@ public class AuthController {
 
     @PostMapping("/auth/registro-negocio")
     @ResponseStatus(HttpStatus.CREATED)
-    public LoginResponse registrarNegocio(@RequestBody RegistroNegocioRequest request) {
+    public LoginResponse registrarNegocio(@RequestBody RegistroNegocioRequest request, HttpServletRequest http) {
+
+        limiteRegistro.permitir(http.getRemoteAddr());
 
         Negocio negocio = negocioService.registrarSolicitud(request);
         Usuario usuario = negocio.getPropietario();

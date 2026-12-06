@@ -102,9 +102,12 @@ public class AuthService {
 
         if (normalizado != null) {
             Ajustes ajustes = ajustesService.obtener();
-            long fallos = intentoLoginRepository.countByCorreoIgnoreCaseAndExitoFalseAndFechaAfter(
-                    normalizado, LocalDateTime.now().minusMinutes(ajustes.getMinutosBloqueoLogin()));
-            if (fallos >= ajustes.getIntentosLoginMaximos()) {
+            LocalDateTime desde = LocalDateTime.now().minusMinutes(ajustes.getMinutosBloqueoLogin());
+            int maximo = ajustes.getIntentosLoginMaximos();
+            boolean bloqueado = intentoLoginRepository.countByCorreoIgnoreCaseAndIpAndExitoFalseAndFechaAfter(normalizado, ip, desde) >= maximo
+                    || intentoLoginRepository.countByIpAndExitoFalseAndFechaAfter(ip, desde) >= maximo * 4L
+                    || intentoLoginRepository.countByCorreoIgnoreCaseAndExitoFalseAndFechaAfter(normalizado, desde) >= maximo * 8L;
+            if (bloqueado) {
                 throw ApiException.demasiadosIntentos("Demasiados intentos. Espera "
                         + ajustes.getMinutosBloqueoLogin() + " minutos e inténtalo otra vez");
             }

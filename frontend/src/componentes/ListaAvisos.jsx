@@ -3,6 +3,7 @@ import { Bell } from 'lucide-react'
 import { api } from '../api'
 import { Cargando, Error, Modal, Vacio } from './Ui'
 import { fechaCompleta, haceCuanto } from '../util/formato'
+import AvisosCelular from './AvisosCelular'
 
 const PERIODOS = [
   { clave: 'todos', texto: 'Todos' },
@@ -103,6 +104,7 @@ export default function ListaAvisos({ version = 0, alActualizar, filtrar = () =>
           </button>
         )}
       </div>
+      <AvisosCelular />
       {lista.length > 0 && (
         <div className="filtro-fecha">
           <div className="chips" role="group" aria-label="Filtrar avisos por fecha">

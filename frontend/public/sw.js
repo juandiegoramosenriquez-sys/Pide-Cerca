@@ -1,4 +1,4 @@
-const CACHE = 'pidecerca-v1'
+const CACHE = 'pidecerca-v2'
 const BASE = ['/', '/manifest.webmanifest', '/icono-192.png', '/icono-512.png']
 
 self.addEventListener('install', (evento) => {
@@ -11,10 +11,36 @@ self.addEventListener('activate', (evento) => {
   )
 })
 
+self.addEventListener('push', (evento) => {
+  let datos = {}
+  try {
+    datos = evento.data ? evento.data.json() : {}
+  } catch {
+    datos = {}
+  }
+  const url = datos.url || '/'
+  evento.waitUntil(
+    self.registration.showNotification(datos.titulo || 'PideCerca', {
+      body: datos.cuerpo || '',
+      icon: '/icono-192.png',
+      badge: '/icono-192.png',
+      tag: url,
+      renotify: true,
+      vibrate: [200, 100, 200],
+      data: { url }
+    })
+  )
+})
+
 self.addEventListener('notificationclick', (evento) => {
   evento.notification.close()
+  const url = (evento.notification.data && evento.notification.data.url) || '/'
   evento.waitUntil(
-    self.clients.matchAll({ type: 'window' }).then((ventanas) => (ventanas.length ? ventanas[0].focus() : self.clients.openWindow('/')))
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ventanas) => {
+      const ventana = ventanas[0]
+      if (!ventana) return self.clients.openWindow(url)
+      return ventana.focus().then((enfocada) => (enfocada && enfocada.navigate ? enfocada.navigate(url) : enfocada))
+    })
   )
 })
 

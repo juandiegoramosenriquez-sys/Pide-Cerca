@@ -13,6 +13,7 @@ public final class Limites {
     public static final int MINUTOS_SIN_CONEXION = 10;
 
     public static final int PEDIDOS_SIN_RESPUESTA = 2;
+    public static final int MAXIMO_LARGO_NOTA = 200;
     public static final int MARGEN_AVISO_SALIDA = 1;
     public static final int MAXIMO_MINUTOS_CAMINANDO = 120;
     public static final int METROS_CAMINANDO_POR_MINUTO = 75;

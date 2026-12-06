@@ -27,6 +27,7 @@ public class UsuarioService {
     private final PedidoRepository pedidoRepository;
     private final NegocioRepository negocioRepository;
     private final NotificacionRepository notificacionRepository;
+    private final AjustesService ajustesService;
 
     public UsuarioService(
             UsuarioRepository usuarioRepository,
@@ -34,7 +35,8 @@ public class UsuarioService {
             AuthService authService,
             PedidoRepository pedidoRepository,
             NegocioRepository negocioRepository,
-            NotificacionRepository notificacionRepository) {
+            NotificacionRepository notificacionRepository,
+            AjustesService ajustesService) {
 
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
@@ -42,6 +44,7 @@ public class UsuarioService {
         this.pedidoRepository = pedidoRepository;
         this.negocioRepository = negocioRepository;
         this.notificacionRepository = notificacionRepository;
+        this.ajustesService = ajustesService;
     }
 
     public List<Usuario> listar() {
@@ -191,6 +194,15 @@ public class UsuarioService {
         actual.setApellido(AuthService.texto(request.apellido()));
         actual.setTelefono(AuthService.texto(request.telefono()));
 
+        if (request.maxPedidosActivos() != null) {
+            int limiteGeneral = ajustesService.obtener().getMaxPedidosActivos();
+            int elegido = request.maxPedidosActivos();
+            if (elegido < 0 || elegido > limiteGeneral) {
+                throw ApiException.solicitudInvalida("Puedes elegir entre 1 y " + limiteGeneral + " pedidos a la vez");
+            }
+            actual.setMaxPedidosActivos(elegido == 0 ? null : elegido);
+        }
+
         return usuarioRepository.save(actual);
     }
 
@@ -214,6 +226,7 @@ public class UsuarioService {
 
         usuario.setPassword(passwordEncoder.encode(request.getNuevaPassword()));
         usuario.setFechaCambioPassword(java.time.LocalDateTime.now());
+        usuario.setSesionesDesde(java.time.LocalDateTime.now().withNano(0));
         usuarioRepository.save(usuario);
     }
 }

@@ -11,5 +11,6 @@ public record AjustesRequest(
         Integer reclamosPorDia,
         Integer minutosParaPagar,
         Integer faltaPorNoPagar,
-        Integer minutosRevisionPago) {
+        Integer minutosRevisionPago,
+        Integer maxPedidosActivos) {
 }

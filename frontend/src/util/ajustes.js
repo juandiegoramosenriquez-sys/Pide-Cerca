@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 
-const POR_DEFECTO = { minutosParaRecoger: 15, faltasBloqueanEfectivo: 2, distanciaMaximaMetros: 5000, maxPorProducto: 10, maxPorPedido: 30 }
+const POR_DEFECTO = { minutosParaRecoger: 15, faltasBloqueanEfectivo: 2, distanciaMaximaMetros: 5000, maxPorProducto: 10, maxPorPedido: 30, maxPedidosActivos: 6 }
 
 let guardados = null
 

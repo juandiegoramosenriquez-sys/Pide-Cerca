@@ -55,6 +55,10 @@ public class ImagenController {
             throw ApiException.solicitudInvalida("La foto no es válida");
         }
 
+        if (!coincide(tipo, datos)) {
+            throw ApiException.solicitudInvalida("La foto no es válida");
+        }
+
         if (datos.length > TAMANO_MAXIMO) {
             throw ApiException.solicitudInvalida("La foto es muy pesada. Usa una de menos de 2 MB");
         }
@@ -67,6 +71,19 @@ public class ImagenController {
 
         Imagen guardada = imagenRepository.save(imagen);
         return Map.of("url", "/api/imagenes/" + guardada.getId());
+    }
+
+    private static boolean coincide(String tipo, byte[] d) {
+        if (d.length < 12) {
+            return false;
+        }
+        return switch (tipo) {
+            case "image/jpeg" -> (d[0] & 0xFF) == 0xFF && (d[1] & 0xFF) == 0xD8 && (d[2] & 0xFF) == 0xFF;
+            case "image/png" -> (d[0] & 0xFF) == 0x89 && d[1] == 'P' && d[2] == 'N' && d[3] == 'G';
+            case "image/webp" -> d[0] == 'R' && d[1] == 'I' && d[2] == 'F' && d[3] == 'F'
+                    && d[8] == 'W' && d[9] == 'E' && d[10] == 'B' && d[11] == 'P';
+            default -> false;
+        };
     }
 
     @GetMapping("/{id}")

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom'
-import { ArrowLeft, Check, ChevronRight, History, LayoutDashboard, LogOut, Settings, SlidersHorizontal, Store, Users, X } from 'lucide-react'
+import { ArrowLeft, Check, ChevronRight, History, LayoutDashboard, Settings, SlidersHorizontal, Store, Users, X } from 'lucide-react'
 import { api } from '../../api'
 import { useAviso } from '../../contexto/Aviso'
 import { useSesion } from '../../contexto/Sesion'
@@ -12,7 +12,7 @@ import { sonarAviso } from '../../util/sonido'
 import { cuando, duracion, fechaCompleta, haceCuanto, horarioTexto, iniciales, soles } from '../../util/formato'
 
 export default function AdminArea() {
-  const { usuario, salir } = useSesion()
+  const { usuario } = useSesion()
   const mostrar = useAviso()
   const [pendientes, setPendientes] = useState(0)
   const [reclamos, setReclamos] = useState(0)
@@ -63,15 +63,9 @@ export default function AdminArea() {
       sub={`${usuario?.nombre || ''} ${usuario?.apellido || ''}`.trim()}
       contexto={{ contar, reclamosAbiertos: reclamos }}
       derecha={
-        <>
-          <button className="barra-boton" onClick={() => setAjustes(true)} aria-label="Ajustes">
-            <Settings size={20} />
-          </button>
-          <button className="barra-boton" onClick={salir} aria-label="Cerrar sesión">
-            <LogOut size={20} />
-            <span className="solo-escritorio">Salir</span>
-          </button>
-        </>
+        <button className="barra-boton" onClick={() => setAjustes(true)} aria-label="Ajustes">
+          <Settings size={20} />
+        </button>
       }
       extra={
         ajustes && (
@@ -85,11 +79,11 @@ export default function AdminArea() {
 }
 
 const COLOR_FILTRO = {
-  PENDIENTE: '#D97706',
-  EN_PREPARACION: '#2563EB',
-  LISTO_PARA_RECOGER: '#16A34A',
+  PENDIENTE: '#5561C4',
+  EN_PREPARACION: '#2A8DB4',
+  LISTO_PARA_RECOGER: '#2B7A3E',
   RECOGIDO: '#475569',
-  CANCELADO: '#B91C1C'
+  CANCELADO: '#B4475A'
 }
 
 const ESTADOS_ORDEN = [

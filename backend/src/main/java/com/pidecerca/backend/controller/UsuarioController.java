@@ -5,6 +5,7 @@ import com.pidecerca.backend.dto.PerfilRequest;
 import com.pidecerca.backend.dto.UsuarioRequest;
 import com.pidecerca.backend.dto.UsuarioResponse;
 import com.pidecerca.backend.entity.Usuario;
+import com.pidecerca.backend.service.JwtService;
 import com.pidecerca.backend.service.RegistroAccionService;
 import com.pidecerca.backend.service.UsuarioActualService;
 import com.pidecerca.backend.service.UsuarioService;
@@ -20,11 +21,15 @@ public class UsuarioController {
     private final UsuarioService usuarioService;
     private final UsuarioActualService usuarioActualService;
     private final RegistroAccionService registroAccionService;
+    private final JwtService jwtService;
 
     public UsuarioController(
             UsuarioService usuarioService,
             UsuarioActualService usuarioActualService,
-            RegistroAccionService registroAccionService) {
+            RegistroAccionService registroAccionService,
+            JwtService jwtService) {
+
+        this.jwtService = jwtService;
 
         this.usuarioService = usuarioService;
         this.usuarioActualService = usuarioActualService;
@@ -43,8 +48,10 @@ public class UsuarioController {
     }
 
     @PutMapping("/me/password")
-    public void cambiarMiPassword(@RequestBody CambiarPasswordRequest request) {
-        usuarioService.cambiarPassword(usuarioActualService.obtener(), request);
+    public java.util.Map<String, String> cambiarMiPassword(@RequestBody CambiarPasswordRequest request) {
+        Usuario usuario = usuarioActualService.obtener();
+        usuarioService.cambiarPassword(usuario, request);
+        return java.util.Map.of("token", jwtService.generarToken(usuario.getCorreo(), usuario.getRol()));
     }
 
     @GetMapping

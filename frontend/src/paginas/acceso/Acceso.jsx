@@ -158,7 +158,7 @@ export function Ingresar() {
 }
 
 export function RegistroCliente() {
-  useRolVisual('cliente')
+  useRolVisual('neutro')
   const { registrarCliente } = useSesion()
   const navegar = useNavigate()
   const [datos, setDatos] = useState({ nombre: '', apellido: '', correo: '', telefono: '', password: '' })
@@ -231,7 +231,7 @@ export function RegistroCliente() {
 }
 
 export function RegistroNegocio() {
-  useRolVisual('negocio')
+  useRolVisual('neutro')
   const { registrarNegocio } = useSesion()
   const navegar = useNavigate()
   const [dueno, setDueno] = useState({ nombre: '', apellido: '', correo: '', telefono: '', password: '' })

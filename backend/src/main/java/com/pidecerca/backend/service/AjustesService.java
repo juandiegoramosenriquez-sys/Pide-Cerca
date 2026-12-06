@@ -42,6 +42,8 @@ public class AjustesService {
 
         ajustes.setMinutosRevisionPago(rango(cambios.minutosRevisionPago(), 5, 240, "Los minutos para revisar un pago", ajustes.getMinutosRevisionPago()));
 
+        ajustes.setMaxPedidosActivos(rango(cambios.maxPedidosActivos(), 1, 10, "Los pedidos en curso por cliente", ajustes.getMaxPedidosActivos()));
+
         return ajustesRepository.save(ajustes);
     }
 

@@ -33,6 +33,8 @@ public class Ajustes {
 
     private Integer minutosRevisionPago = 30;
 
+    private Integer maxPedidosActivos = 6;
+
     public Long getId() {
         return id;
     }
@@ -123,5 +125,13 @@ public class Ajustes {
 
     public void setMinutosRevisionPago(Integer valor) {
         this.minutosRevisionPago = valor;
+    }
+
+    public Integer getMaxPedidosActivos() {
+        return maxPedidosActivos == null ? 6 : maxPedidosActivos;
+    }
+
+    public void setMaxPedidosActivos(Integer valor) {
+        this.maxPedidosActivos = valor;
     }
 }

@@ -34,6 +34,8 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     long countByEstado(EstadoPedido estado);
 
+    long countByUsuarioIdAndEstadoIn(Long usuarioId, Collection<EstadoPedido> estados);
+
     long countByFechaAfter(LocalDateTime fecha);
 
     boolean existsByNegocioId(Long negocioId);

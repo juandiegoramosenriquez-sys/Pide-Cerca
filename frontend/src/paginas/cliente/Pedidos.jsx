@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Camera, Check } from 'lucide-react'
+import { ArrowLeft, Camera, Check, RotateCcw } from 'lucide-react'
 import { api } from '../../api'
 import { useAviso } from '../../contexto/Aviso'
 import BarrasSemana from '../../componentes/BarrasSemana'
@@ -330,7 +330,7 @@ export function SeguimientoPedido() {
 
 export function MisPedidos() {
   const navegar = useNavigate()
-  const { version } = useCliente()
+  const { version, agregarVarios } = useCliente()
   const [pedidos, setPedidos] = useState(null)
   const [error, setError] = useState('')
 
@@ -345,9 +345,14 @@ export function MisPedidos() {
   const activos = pedidos.filter((p) => esActivo(p.estado))
   const anteriores = pedidos.filter((p) => !esActivo(p.estado))
 
-  function Tarjeta({ p }) {
-    return (
-      <button className="tarjeta tocable columna" style={{ gap: 6 }} onClick={() => navegar(`/pedido/${p.id}`)}>
+  function pedirDeNuevo(p) {
+    agregarVarios(p.negocio, (p.detalles || []).map((d) => ({ producto: d.producto, cantidad: d.cantidad })))
+    navegar('/carrito')
+  }
+
+  function Tarjeta({ p, repetir = false }) {
+    const cuerpo = (
+      <>
         <div className="fila entre">
           <h3 style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.negocio?.nombre}</h3>
           <Estado estado={p.estado} />
@@ -359,7 +364,25 @@ export function MisPedidos() {
           </span>
           <b>{soles(p.total)}</b>
         </div>
-      </button>
+      </>
+    )
+    if (!repetir) {
+      return (
+        <button className="tarjeta tocable columna" style={{ gap: 6 }} onClick={() => navegar(`/pedido/${p.id}`)}>
+          {cuerpo}
+        </button>
+      )
+    }
+    return (
+      <div className="tarjeta columna" style={{ gap: 10 }}>
+        <button type="button" className="tarjeta-cuerpo" onClick={() => navegar(`/pedido/${p.id}`)}>
+          {cuerpo}
+        </button>
+        <button type="button" className="boton secundario chico ancho" onClick={() => pedirDeNuevo(p)}>
+          <RotateCcw size={18} />
+          Pedir de nuevo
+        </button>
+      </div>
     )
   }
 
@@ -393,7 +416,7 @@ export function MisPedidos() {
         <section className="columna">
           <h2>Anteriores</h2>
           {anteriores.map((p) => (
-            <Tarjeta key={p.id} p={p} />
+            <Tarjeta key={p.id} p={p} repetir={Boolean(p.detalles?.length && p.negocio)} />
           ))}
         </section>
       )}
