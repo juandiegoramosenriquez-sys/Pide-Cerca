@@ -46,6 +46,16 @@ public class Usuario {
     @com.fasterxml.jackson.annotation.JsonIgnore
     private String proveedor;
 
+    private Boolean empezoComoCliente;
+
+    public boolean isEmpezoComoCliente() {
+        return Boolean.TRUE.equals(empezoComoCliente);
+    }
+
+    public void setEmpezoComoCliente(Boolean empezoComoCliente) {
+        this.empezoComoCliente = empezoComoCliente;
+    }
+
     public Usuario() {
     }
 

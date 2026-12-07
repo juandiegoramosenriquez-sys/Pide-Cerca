@@ -23,12 +23,16 @@ public class UsuarioController {
     private final RegistroAccionService registroAccionService;
     private final JwtService jwtService;
 
+    private final com.pidecerca.backend.service.CuentaPuestoService cuentaPuestoService;
+
     public UsuarioController(
             UsuarioService usuarioService,
             UsuarioActualService usuarioActualService,
             RegistroAccionService registroAccionService,
-            JwtService jwtService) {
+            JwtService jwtService,
+            com.pidecerca.backend.service.CuentaPuestoService cuentaPuestoService) {
 
+        this.cuentaPuestoService = cuentaPuestoService;
         this.jwtService = jwtService;
 
         this.usuarioService = usuarioService;
@@ -39,6 +43,11 @@ public class UsuarioController {
     @GetMapping("/me")
     public UsuarioResponse miPerfil() {
         return UsuarioResponse.de(usuarioActualService.obtener());
+    }
+
+    @GetMapping("/me/puesto")
+    public java.util.Map<String, Object> miSolicitudDePuesto() {
+        return cuentaPuestoService.estadoDe(usuarioActualService.obtener());
     }
 
     @PutMapping("/me")
@@ -56,7 +65,9 @@ public class UsuarioController {
 
     @GetMapping
     public List<UsuarioResponse> listar() {
-        return usuarioService.listar().stream().map(UsuarioResponse::protegido).toList();
+        return usuarioService.listar().stream()
+                .map(u -> UsuarioResponse.protegido(u).conTipo(usuarioService.tipoDe(u)))
+                .toList();
     }
 
     @GetMapping("/{id}")

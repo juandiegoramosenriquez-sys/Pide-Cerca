@@ -30,6 +30,15 @@ public class Notificacion {
     @JsonIgnoreProperties({"detalles", "pago", "usuario", "negocio"})
     private Pedido pedido;
 
+    public boolean isCompra() {
+        if (negocioId != null) {
+            return true;
+        }
+        return pedido != null && pedido.getUsuario() != null && usuario != null
+                && pedido.getUsuario().getId() != null
+                && pedido.getUsuario().getId().equals(usuario.getId());
+    }
+
     public Long getNegocioId() {
         return negocioId;
     }

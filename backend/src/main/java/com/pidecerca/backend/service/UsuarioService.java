@@ -51,6 +51,15 @@ public class UsuarioService {
         return usuarioRepository.findAllByOrderByIdDesc();
     }
 
+    public String tipoDe(Usuario usuario) {
+        if (!Rol.NEGOCIO.equals(usuario.getRol())) {
+            return usuario.getRol();
+        }
+        return usuario.isEmpezoComoCliente() || pedidoRepository.existsByUsuarioId(usuario.getId())
+                ? "AMBOS"
+                : "PUESTO";
+    }
+
     public Usuario obtenerPorId(Long id) {
         return usuarioRepository.findById(id)
                 .orElseThrow(() -> ApiException.noEncontrado("Usuario no encontrado"));

@@ -18,6 +18,7 @@ public class UsuarioResponse {
     private LocalDateTime proximoCambioPassword;
     private int faltas;
     private Integer maxPedidosActivos;
+    private String tipo;
 
     public UsuarioResponse() {
     }
@@ -72,6 +73,15 @@ public class UsuarioResponse {
         );
         r.faltas = usuario.getFaltas();
         return r;
+    }
+
+    public UsuarioResponse conTipo(String tipo) {
+        this.tipo = tipo;
+        return this;
+    }
+
+    public String getTipo() {
+        return tipo;
     }
 
     public int getFaltas() {

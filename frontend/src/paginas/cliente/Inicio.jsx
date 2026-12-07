@@ -9,6 +9,7 @@ import { distancia, iniciales } from '../../util/formato'
 import { useAjustes } from '../../util/ajustes'
 import { aPie } from '../../util/ubicacion'
 import PedidoEnCurso from '../../componentes/PedidoEnCurso'
+import EstadoSolicitud from '../../componentes/EstadoSolicitud'
 import { useCliente } from './Cliente'
 
 const CENTRO_LIMA = { lat: -12.0464, lng: -77.0428, nombre: 'Centro de Lima' }
@@ -141,6 +142,8 @@ export default function Inicio() {
   return (
     <>
       <h1>¿Qué se te antoja hoy?</h1>
+
+      <EstadoSolicitud />
 
       <PedidoEnCurso />
 

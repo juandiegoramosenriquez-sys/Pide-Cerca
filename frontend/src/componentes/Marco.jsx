@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { LogOut, Moon, Sun } from 'lucide-react'
+import { ArrowLeftRight, LogOut, Moon, Sun } from 'lucide-react'
 import { useSesion } from '../contexto/Sesion'
 import { Modal } from './Ui'
+import OpcionesVista from './OpcionesVista'
 import { useRolVisual, useTema } from '../contexto/Tema'
 import { desbloquearSonido } from '../util/sonido'
 
@@ -40,16 +41,38 @@ function BotonSalirBarra() {
   )
 }
 
-export function Barra({ titulo, sub, derecha, children }) {
+function BotonCambiar({ aviso = 0 }) {
+  const ruta = useLocation().pathname
+  const [abierto, setAbierto] = useState(false)
+  const actual = ruta.startsWith('/negocio') ? 'puesto' : 'cliente'
+  return (
+    <>
+      <button className="barra-boton barra-cambiar" onClick={() => setAbierto(true)} aria-label={aviso > 0 ? `Cambiar entre cliente y puesto. ${aviso} avisos de tu puesto` : 'Cambiar entre cliente y puesto'}>
+        <ArrowLeftRight size={20} />
+        {aviso > 0 && <span className="globo">{aviso}</span>}
+      </button>
+      {abierto && (
+        <Modal titulo="¿Cómo quieres entrar?" alCerrar={() => setAbierto(false)}>
+          <OpcionesVista actual={actual} alElegir={() => setAbierto(false)} />
+        </Modal>
+      )}
+    </>
+  )
+}
+
+export function Barra({ titulo, sub, derecha, avisoCambio, children }) {
+  const { usuario } = useSesion()
+  const doble = usuario?.rol === 'NEGOCIO'
   return (
     <header className="barra">
-      <div className="barra-fila">
+      <div className={'barra-fila' + (doble ? ' con-cambio' : '')}>
         <div style={{ minWidth: 0 }}>
           <div className="barra-titulo">{titulo}</div>
           {sub && <div className="barra-sub">{sub}</div>}
         </div>
         <div className="espacio" />
         {derecha}
+        {doble && <BotonCambiar aviso={avisoCambio} />}
         <BotonTema />
         <BotonSalirBarra />
       </div>
@@ -58,7 +81,7 @@ export function Barra({ titulo, sub, derecha, children }) {
   )
 }
 
-export function Marco({ rol, enlaces, titulo, sub, marca = 'PideCerca', derecha, angosto = false, extra, contexto }) {
+export function Marco({ rol, enlaces, titulo, sub, marca = 'PideCerca', derecha, avisoCambio, angosto = false, extra, contexto }) {
   useRolVisual(rol)
   const principal = useRef(null)
   const ruta = useLocation().pathname
@@ -117,7 +140,7 @@ export function Marco({ rol, enlaces, titulo, sub, marca = 'PideCerca', derecha,
           </NavLink>
         ))}
       </nav>
-      <Barra titulo={titulo} sub={sub} derecha={derecha} />
+      <Barra titulo={titulo} sub={sub} derecha={derecha} avisoCambio={avisoCambio} />
       <main ref={principal} className={'contenido' + (angosto ? ' angosto' : '')}>
         <Outlet context={contexto} />
       </main>

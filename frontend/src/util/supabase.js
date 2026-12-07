@@ -3,13 +3,13 @@ const MARCA = 'pidecerca_google'
 
 export const googleListo = Boolean(URL_SUPABASE)
 
-export function irAGoogle() {
+export function irAGoogle(pagina = '/ingresar') {
   try {
     sessionStorage.setItem(MARCA, '1')
   } catch {
     return
   }
-  const destino = encodeURIComponent(`${window.location.origin}/ingresar`)
+  const destino = encodeURIComponent(`${window.location.origin}${pagina}`)
   window.location.assign(`${URL_SUPABASE}/auth/v1/authorize?provider=google&redirect_to=${destino}`)
 }
 

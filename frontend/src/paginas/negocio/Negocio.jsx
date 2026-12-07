@@ -133,7 +133,7 @@ export default function NegocioArea() {
   const revisarAvisos = useCallback(async () => {
     if (!aprobado) return
     try {
-      const sinLeer = (await api('/notificaciones')).filter((n) => !n.pedido && !n.leida)
+      const sinLeer = (await api('/notificaciones')).filter((n) => !n.pedido && !n.compra && !n.leida)
       if (avisosVistos.current !== null && sinLeer.length > avisosVistos.current) {
         sonarAviso()
         mostrar(sinLeer[0].titulo)

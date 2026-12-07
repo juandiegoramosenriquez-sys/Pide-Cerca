@@ -91,7 +91,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/registro-negocio", "/api/auth/login", "/api/auth/supabase", "/api/auth/restablecer").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/registro-negocio", "/api/auth/login", "/api/auth/supabase", "/api/auth/restablecer",
+                                "/api/auth/puesto/cuenta", "/api/auth/puesto/existente").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/salud").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/imagenes/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/imagenes").hasAnyRole(NEGOCIO, ADMIN)
@@ -113,12 +114,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/productos/**").authenticated()
                         .requestMatchers("/api/productos/**").hasAnyRole(NEGOCIO, ADMIN)
 
-                        .requestMatchers(HttpMethod.POST, "/api/pedidos").hasRole(CLIENTE)
-                        .requestMatchers(HttpMethod.GET, "/api/pedidos/mios").hasRole(CLIENTE)
+                        .requestMatchers(HttpMethod.POST, "/api/pedidos").hasAnyRole(CLIENTE, NEGOCIO)
+                        .requestMatchers(HttpMethod.GET, "/api/pedidos/mios").hasAnyRole(CLIENTE, NEGOCIO)
                         .requestMatchers(HttpMethod.GET, "/api/pedidos/negocio").hasRole(NEGOCIO)
-                        .requestMatchers(HttpMethod.POST, "/api/pedidos/*/cancelar").hasAnyRole(CLIENTE, ADMIN)
-                        .requestMatchers(HttpMethod.POST, "/api/pedidos/*/avisar-pago").hasRole(CLIENTE)
-                        .requestMatchers(HttpMethod.PUT, "/api/pedidos/*/captura-pago").hasRole(CLIENTE)
+                        .requestMatchers(HttpMethod.POST, "/api/pedidos/*/cancelar").hasAnyRole(CLIENTE, NEGOCIO, ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/api/pedidos/*/avisar-pago").hasAnyRole(CLIENTE, NEGOCIO)
+                        .requestMatchers(HttpMethod.PUT, "/api/pedidos/*/captura-pago").hasAnyRole(CLIENTE, NEGOCIO)
                         .requestMatchers(HttpMethod.GET, "/api/pedidos/*/captura-pago").authenticated()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/pedidos/*/aceptar",

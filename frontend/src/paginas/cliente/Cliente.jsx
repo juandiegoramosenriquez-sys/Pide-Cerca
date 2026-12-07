@@ -36,6 +36,9 @@ export default function ClienteArea() {
   const [favoritos, setFavoritos] = useState([])
   const [version, setVersion] = useState(0)
   const anterior = useRef(null)
+  const doble = usuario?.rol === 'NEGOCIO'
+  const [ventas, setVentas] = useState(0)
+  const ventasVistas = useRef(null)
 
   useEffect(() => {
     try {
@@ -47,10 +50,24 @@ export default function ClienteArea() {
 
   const revisar = useCallback(async () => {
     try {
-      const { noLeidas: cuenta } = await api('/notificaciones/no-leidas')
+      let cuenta
+      if (doble) {
+        const sinLeer = (await api('/notificaciones')).filter((n) => !n.leida)
+        cuenta = sinLeer.filter((n) => !n.pedido || n.compra).length
+        const deVenta = sinLeer.filter((n) => n.pedido && !n.compra)
+        if (ventasVistas.current !== null && deVenta.length > ventasVistas.current) {
+          sonarAviso()
+          mostrar(`En tu puesto: ${deVenta[0].titulo}`)
+          notificarSistema(deVenta[0].titulo, deVenta[0].mensaje)
+        }
+        ventasVistas.current = deVenta.length
+        setVentas(deVenta.length)
+      } else {
+        cuenta = (await api('/notificaciones/no-leidas')).noLeidas
+      }
       if (anterior.current !== null && cuenta > anterior.current) {
         const lista = await api('/notificaciones')
-        const nueva = lista.find((n) => !n.leida)
+        const nueva = lista.find((n) => !n.leida && (!n.pedido || n.compra))
         if (nueva) {
           sonarAviso()
           mostrar(nueva.titulo)
@@ -63,7 +80,7 @@ export default function ClienteArea() {
     } catch {
       return
     }
-  }, [mostrar])
+  }, [mostrar, doble])
 
   useEffect(() => {
     revisar()
@@ -160,6 +177,7 @@ export default function ClienteArea() {
     <ClienteContexto.Provider value={{ carrito, cantidad, total, ajustes, favoritos, alternarFavorito, agregar, agregarVarios, cambiar, vaciar, setNotas, version, revisar }}>
       <Marco
         rol="cliente"
+        avisoCambio={ventas}
         enlaces={enlaces}
         titulo="PideCerca"
         angosto={!(ruta === '/' || ruta.startsWith('/puesto'))}

@@ -8,4 +8,8 @@ public record RegistroRequest(
         String telefono,
         Boolean aceptoPrivacidad,
         String codigoToken) {
+
+    public RegistroRequest conPassword(String nueva) {
+        return new RegistroRequest(nombre, apellido, correo, nueva, telefono, aceptoPrivacidad, codigoToken);
+    }
 }

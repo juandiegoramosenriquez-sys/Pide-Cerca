@@ -1,5 +1,6 @@
 import { lazy, useState } from 'react'
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { leerVista } from './util/vista'
 import { inicioDe, useSesion } from './contexto/Sesion'
 import { Cargando } from './componentes/Ui'
 import { AyudaCuenta, ClaveCuenta, DatosCuenta, PantallaCuenta } from './componentes/MiCuenta'
@@ -8,6 +9,7 @@ import { LifeBuoy, Lock, Monitor, User } from 'lucide-react'
 
 const Ingresar = lazy(() => import('./paginas/acceso/Acceso').then((m) => ({ default: m.Ingresar })))
 const Recuperar = lazy(() => import('./paginas/acceso/Acceso').then((m) => ({ default: m.Recuperar })))
+const Elegir = lazy(() => import('./paginas/acceso/Elegir'))
 const RegistroCliente = lazy(() => import('./paginas/acceso/Acceso').then((m) => ({ default: m.RegistroCliente })))
 const RegistroNegocio = lazy(() => import('./paginas/acceso/Acceso').then((m) => ({ default: m.RegistroNegocio })))
 const ClienteArea = lazy(() => import('./paginas/cliente/Cliente'))
@@ -39,10 +41,12 @@ function SoloInvitados() {
   return usuario ? <Navigate to={inicioDe(usuario.rol)} replace /> : <Outlet />
 }
 
-function SoloRol({ rol }) {
+function SoloRol({ roles }) {
   const { usuario } = useSesion()
+  const ruta = useLocation().pathname
   if (!usuario) return <Navigate to="/ingresar" replace />
-  if (usuario.rol !== rol) return <Navigate to={inicioDe(usuario.rol)} replace />
+  if (!roles.includes(usuario.rol)) return <Navigate to={inicioDe(usuario.rol)} replace />
+  if (usuario.rol === 'NEGOCIO' && ruta === '/' && !leerVista()) return <Navigate to="/elegir" replace />
   return <Outlet />
 }
 
@@ -102,7 +106,7 @@ export default function App() {
         <Route path="/registro-negocio" element={<RegistroNegocio />} />
       </Route>
 
-      <Route element={<SoloRol rol="ADMIN" />}>
+      <Route element={<SoloRol roles={['ADMIN']} />}>
         <Route path="/admin" element={<AdminArea />}>
           <Route index element={<Resumen />} />
           <Route path="puestos" element={<Puestos />} />
@@ -114,7 +118,8 @@ export default function App() {
         </Route>
       </Route>
 
-      <Route element={<SoloRol rol="NEGOCIO" />}>
+      <Route element={<SoloRol roles={['NEGOCIO']} />}>
+        <Route path="/elegir" element={<Elegir />} />
         <Route path="/negocio" element={<NegocioArea />}>
           <Route index element={<PedidosNegocio />} />
           <Route path="menu" element={<MenuNegocio />} />
@@ -124,7 +129,7 @@ export default function App() {
         </Route>
       </Route>
 
-      <Route element={<SoloRol rol="CLIENTE" />}>
+      <Route element={<SoloRol roles={['CLIENTE', 'NEGOCIO']} />}>
         <Route element={<ClienteArea />}>
           <Route path="/" element={<Inicio />} />
           <Route path="/puesto/:id" element={<Puesto />} />

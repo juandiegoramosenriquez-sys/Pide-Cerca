@@ -350,7 +350,7 @@ export function Puestos() {
 
       {suspendiendo && (
         <Modal titulo={`¿Suspender ${suspendiendo.nombre}?`} alCerrar={() => setSuspendiendo(null)}>
-          <p className="sub">Los clientes dejarán de verlo y la dueña no podrá entrar hasta que lo reactives.</p>
+          <p className="sub">Los clientes dejarán de verlo hasta que lo reactives. La persona podrá seguir comprando con su cuenta.</p>
           <div className="dos">
             <button className="boton secundario" onClick={() => setSuspendiendo(null)}>
               Volver
@@ -507,7 +507,9 @@ export function FichaPuesto() {
   )
 }
 
-const ROLES = { CLIENTE: 'Cliente', NEGOCIO: 'Negocio', ADMIN: 'Administrador' }
+const TIPOS = { CLIENTE: 'Solo cliente', AMBOS: 'Cliente y puesto', PUESTO: 'Solo puesto', ADMIN: 'Administrador' }
+
+const FILTROS_TIPO = [['', 'Todos'], ['CLIENTE', 'Solo clientes'], ['AMBOS', 'Cliente y puesto'], ['PUESTO', 'Solo puesto']]
 
 export function Usuarios() {
   const mostrar = useAviso()
@@ -571,7 +573,7 @@ export function Usuarios() {
 
   const filtro = texto.trim().toLowerCase()
   const visibles = lista.filter(
-    (u) => (!rol || u.rol === rol) && (!filtro || `${u.nombre || ''} ${u.apellido || ''}`.toLowerCase().includes(filtro))
+    (u) => (!rol || u.tipo === rol) && (!filtro || `${u.nombre || ''} ${u.apellido || ''}`.toLowerCase().includes(filtro))
   )
 
   return (
@@ -581,9 +583,9 @@ export function Usuarios() {
       <div className="fila envolver">
         <input className="buscador" style={{ flex: '1 1 180px', minWidth: 0 }} placeholder="Buscar por nombre" value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Buscar usuario" />
         <div className="chips">
-          {[['', 'Todos'], ['CLIENTE', 'Clientes'], ['NEGOCIO', 'Negocios']].map(([v, t]) => (
+          {FILTROS_TIPO.map(([v, t]) => (
             <button key={v} className={'chip' + (rol === v ? ' activo' : '')} onClick={() => setRol(v)}>
-              {t}
+              {t} {v ? lista.filter((u) => u.tipo === v).length : ''}
             </button>
           ))}
         </div>
@@ -596,12 +598,12 @@ export function Usuarios() {
               <b>
                 {u.nombre} {u.apellido ? u.apellido.charAt(0) + '.' : ''}
               </b>
-              <span className="mini">{[ROLES[u.rol] || u.rol, u.correo, u.telefono].filter(Boolean).join(' · ')}</span>
+              <span className="mini">{[TIPOS[u.tipo] || u.rol, u.correo, u.telefono].filter(Boolean).join(' · ')}</span>
             </div>
             <div className="fila-item-lado">
               {u.activo ? <span className="estado ok">Activo</span> : <span className="estado can">Suspendido</span>}
               {u.faltas > 0 && <span className="estado mal">{u.faltas} {u.faltas === 1 ? 'falta' : 'faltas'}</span>}
-              {u.rol === 'CLIENTE' && (
+              {(u.tipo === 'CLIENTE' || u.tipo === 'AMBOS') && (
                 <button className="boton chico secundario" onClick={() => navegar(`/admin/clientes/${u.id}`)}>
                   Ver ficha
                 </button>

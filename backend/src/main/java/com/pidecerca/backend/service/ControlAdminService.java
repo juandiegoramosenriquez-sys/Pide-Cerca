@@ -163,7 +163,14 @@ public class ControlAdminService {
 
         List<Pedido> todos = pedidoRepository.findAll();
 
-        return usuarioRepository.findByRol(Rol.CLIENTE).stream()
+        java.util.Set<Long> compradores = todos.stream()
+                .filter(p -> p.getUsuario() != null)
+                .map(p -> p.getUsuario().getId())
+                .collect(Collectors.toSet());
+
+        return java.util.stream.Stream.concat(
+                        usuarioRepository.findByRol(Rol.CLIENTE).stream(),
+                        usuarioRepository.findByRol(Rol.NEGOCIO).stream().filter(u -> compradores.contains(u.getId())))
                 .map(usuario -> {
                     List<Pedido> suyos = todos.stream()
                             .filter(p -> p.getUsuario() != null && usuario.getId().equals(p.getUsuario().getId()))
@@ -252,7 +259,7 @@ public class ControlAdminService {
     public Map<String, Object> fichaCliente(Long id) {
 
         Usuario usuario = usuarioRepository.findById(id)
-                .filter(u -> Rol.CLIENTE.equals(u.getRol()))
+                .filter(u -> !Rol.ADMIN.equals(u.getRol()))
                 .orElseThrow(() -> ApiException.noEncontrado("Cliente no encontrado"));
 
         List<Pedido> suyos = pedidoRepository.findByUsuarioIdOrderByFechaDesc(id);

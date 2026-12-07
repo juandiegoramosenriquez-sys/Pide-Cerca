@@ -19,7 +19,7 @@ export function DatosCuenta() {
     telefono: usuario?.telefono || "",
   });
   const ajustes = useAjustes();
-  const esCliente = usuario?.rol === "CLIENTE";
+  const esCliente = usuario?.rol !== "ADMIN" && !window.location.pathname.startsWith("/negocio");
   const [limite, setLimite] = useState(usuario?.maxPedidosActivos ?? 0);
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);

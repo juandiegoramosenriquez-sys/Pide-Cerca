@@ -11,6 +11,9 @@ import com.pidecerca.backend.entity.Usuario;
 import com.pidecerca.backend.entity.Negocio;
 import com.pidecerca.backend.dto.SupabaseLoginRequest;
 import com.pidecerca.backend.dto.RestablecerRequest;
+import com.pidecerca.backend.dto.CuentaPuestoRequest;
+import com.pidecerca.backend.service.CuentaPuestoService;
+import com.pidecerca.backend.repository.UsuarioRepository;
 import com.pidecerca.backend.service.AuthService;
 import com.pidecerca.backend.service.ConfirmadorCorreo;
 import com.pidecerca.backend.service.RestablecerService;
@@ -23,6 +26,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api")
@@ -36,6 +40,8 @@ public class AuthController {
     private final LimiteRegistro limiteRegistro;
     private final ConfirmadorCorreo confirmadorCorreo;
     private final RestablecerService restablecerService;
+    private final CuentaPuestoService cuentaPuestoService;
+    private final UsuarioRepository usuarioRepository;
 
     public AuthController(
             AuthService authService,
@@ -45,7 +51,11 @@ public class AuthController {
             JwtService jwtService,
             LimiteRegistro limiteRegistro,
             ConfirmadorCorreo confirmadorCorreo,
-            RestablecerService restablecerService) {
+            RestablecerService restablecerService,
+            CuentaPuestoService cuentaPuestoService,
+            UsuarioRepository usuarioRepository) {
+        this.cuentaPuestoService = cuentaPuestoService;
+        this.usuarioRepository = usuarioRepository;
         this.confirmadorCorreo = confirmadorCorreo;
         this.restablecerService = restablecerService;
         this.limiteRegistro = limiteRegistro;
@@ -83,10 +93,39 @@ public class AuthController {
         RegistroRequest dueno = request == null ? null : request.propietario();
         confirmadorCorreo.exigir(dueno == null ? null : dueno.correo(), dueno == null ? null : dueno.codigoToken());
 
+        boolean conGoogle = dueno != null && (dueno.password() == null || dueno.password().isBlank())
+                && dueno.codigoToken() != null && !dueno.codigoToken().isBlank();
+
+        if (conGoogle) {
+            confirmadorCorreo.confirmar(dueno.correo(), dueno.codigoToken());
+            request = new RegistroNegocioRequest(dueno.conPassword(UUID.randomUUID().toString()),
+                    request.negocio(), request.cobros());
+        }
+
         Negocio negocio = negocioService.registrarSolicitud(request);
         Usuario usuario = negocio.getPropietario();
-        String token = authService.login(usuario.getCorreo(), request.propietario().password());
 
+        if (conGoogle) {
+            usuario.setProveedor(IngresoSupabaseService.PROVEEDOR);
+            usuario = usuarioRepository.save(usuario);
+        }
+
+        String token = jwtService.generarToken(usuario.getCorreo(), usuario.getRol());
+
+        return new LoginResponse(token, UsuarioResponse.de(usuario));
+    }
+
+    @PostMapping("/auth/puesto/cuenta")
+    public Map<String, Object> cuentaParaPuesto(@RequestBody CuentaPuestoRequest request) {
+        return cuentaPuestoService.consultar(request == null ? null : request.codigoToken());
+    }
+
+    @PostMapping("/auth/puesto/existente")
+    @ResponseStatus(HttpStatus.CREATED)
+    public LoginResponse puestoConCuenta(@RequestBody CuentaPuestoRequest request, HttpServletRequest http) {
+        limiteRegistro.permitir(http.getRemoteAddr());
+        Usuario usuario = cuentaPuestoService.solicitar(request);
+        String token = jwtService.generarToken(usuario.getCorreo(), usuario.getRol());
         return new LoginResponse(token, UsuarioResponse.de(usuario));
     }
 

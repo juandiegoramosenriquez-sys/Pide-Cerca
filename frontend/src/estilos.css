@@ -3604,3 +3604,83 @@ p,
   padding-left: 20px;
   margin: 0;
 }
+
+.barra-boton.barra-cambiar {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.barra-cambiar .globo {
+  top: -4px;
+  left: auto;
+  right: -4px;
+}
+
+.opcion-vista {
+  gap: 14px;
+  min-height: 76px;
+  border: 2px solid var(--borde-fuerte);
+}
+
+.opcion-vista.cliente {
+  --tono: #2E5377;
+  --tono-bg: #EAF1F8;
+}
+
+.opcion-vista.puesto {
+  --tono: #2A8570;
+  --tono-bg: #E4F4EE;
+}
+
+:root[data-tema='oscuro'] .opcion-vista.cliente {
+  --tono: #8DB4E2;
+  --tono-bg: #22303F;
+}
+
+:root[data-tema='oscuro'] .opcion-vista.puesto {
+  --tono: #7CCBB4;
+  --tono-bg: #1C332D;
+}
+
+.opcion-vista:hover,
+.opcion-vista[aria-current='true'] {
+  border-color: var(--tono);
+}
+
+.opcion-vista-icono {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tono-bg);
+  color: var(--tono);
+}
+
+@media (max-width: 479px) {
+  .barra-fila.con-cambio {
+    gap: 6px;
+  }
+
+  .con-cambio .barra-boton {
+    min-width: 40px;
+    padding: 0 8px;
+  }
+
+  .con-cambio .barra-boton.barra-estado {
+    width: auto;
+  }
+}
+
+@media (max-width: 479px) {
+  .con-cambio .barra-titulo {
+    font-size: 15px;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    text-wrap: balance;
+  }
+}

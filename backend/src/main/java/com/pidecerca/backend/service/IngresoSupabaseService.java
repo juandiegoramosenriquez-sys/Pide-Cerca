@@ -37,7 +37,7 @@ public class IngresoSupabaseService {
         Usuario existente = usuarioRepository.findByCorreoIgnoreCase(correo).orElse(null);
 
         if (existente != null) {
-            if (!PROVEEDOR.equals(existente.getProveedor()) || !Rol.CLIENTE.equals(existente.getRol())) {
+            if (!PROVEEDOR.equals(existente.getProveedor()) || Rol.ADMIN.equals(existente.getRol())) {
                 throw ApiException.conflicto("Ese correo ya tiene una cuenta con contraseña. Entra con tu correo");
             }
 

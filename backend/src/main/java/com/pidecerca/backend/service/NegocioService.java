@@ -212,6 +212,41 @@ public class NegocioService {
         return negocioRepository.save(negocio);
     }
 
+    @Transactional
+    public Negocio solicitarConCuenta(Usuario usuario, Negocio datos, CobrosRequest cobros) {
+
+        if (datos == null || AuthService.texto(datos.getNombre()) == null) {
+            throw ApiException.solicitudInvalida("Escribe el nombre de tu puesto");
+        }
+
+        Negocio negocio = negocioRepository.findFirstByPropietarioId(usuario.getId()).orElseGet(Negocio::new);
+
+        if (negocio.getId() != null && negocio.getEstadoAprobacion() != EstadoAprobacion.RECHAZADO) {
+            throw ApiException.conflicto("Ya tienes un puesto registrado con este correo");
+        }
+
+        aplicarCobros(negocio, cobros == null ? new CobrosRequest(java.util.List.of(), null, true) : cobros);
+        copiarDatos(datos, negocio);
+
+        if (AuthService.texto(negocio.getTelefono()) == null) {
+            negocio.setTelefono(usuario.getTelefono());
+        }
+
+        if (Rol.CLIENTE.equals(usuario.getRol())) {
+            usuario.setEmpezoComoCliente(true);
+            usuarioRepository.save(usuario);
+        }
+
+        negocio.setPropietario(usuario);
+        negocio.setActivo(true);
+        negocio.setAbierto(false);
+        negocio.setMotivoRechazo(null);
+        negocio.setEstadoAprobacion(EstadoAprobacion.PENDIENTE);
+        negocio.setFechaSolicitud(LocalDateTime.now());
+
+        return negocioRepository.save(negocio);
+    }
+
     public List<Negocio> listarSolicitudes() {
         return negocioRepository.findByEstadoAprobacionOrderByFechaSolicitudAsc(EstadoAprobacion.PENDIENTE);
     }
@@ -228,6 +263,12 @@ public class NegocioService {
         negocio.setFechaAprobacion(LocalDateTime.now());
         negocio.setMotivoRechazo(null);
         negocio.setActivo(true);
+
+        Usuario propietario = negocio.getPropietario();
+        if (propietario != null && Rol.CLIENTE.equals(propietario.getRol())) {
+            propietario.setRol(Rol.NEGOCIO);
+            usuarioRepository.save(propietario);
+        }
 
         return negocioRepository.save(negocio);
     }
@@ -615,8 +656,8 @@ public class NegocioService {
         }
 
         Usuario propietario = negocio.getPropietario();
-        if (propietario != null && Rol.NEGOCIO.equals(propietario.getRol())) {
-            propietario.setActivo(activo);
+        if (activo && propietario != null && Rol.NEGOCIO.equals(propietario.getRol())) {
+            propietario.setActivo(true);
             usuarioRepository.save(propietario);
         }
 

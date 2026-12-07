@@ -12,6 +12,7 @@ import { BotonCarga, Error } from '../../componentes/Ui'
 import SelectorHorario, { HORARIO_INICIAL } from '../../componentes/SelectorHorario'
 import { horarioError, horarioTexto } from '../../util/formato'
 import { pedirPermisoNotificaciones } from '../../util/sonido'
+import { guardarVista } from '../../util/vista'
 
 function Cabecera() {
   return (
@@ -55,7 +56,7 @@ function BotonGoogle() {
         <span className="marca-g" aria-hidden="true">G</span>
         {entrando ? 'Entrando…' : 'Continuar con Google'}
       </button>
-      {googleListo && <span className="mini" style={{ textAlign: 'center' }}>Para clientes. Al continuar aceptas el <Link to="/privacidad" target="_blank">aviso de privacidad</Link> y los <Link to="/terminos" target="_blank">términos</Link>.</span>}
+      {googleListo && <span className="mini" style={{ textAlign: 'center' }}>Al continuar aceptas el <Link to="/privacidad" target="_blank">aviso de privacidad</Link> y los <Link to="/terminos" target="_blank">términos</Link>.</span>}
       {aviso && <div className="aviso info">Muy pronto podrás entrar con Google. Por ahora usa tu correo.</div>}
       <Error>{error}</Error>
     </div>
@@ -337,108 +338,275 @@ export function RegistroCliente() {
   )
 }
 
-export function RegistroNegocio() {
-  useRolVisual('neutro')
-  const { registrarNegocio } = useSesion()
-  const navegar = useNavigate()
-  const [dueno, setDueno] = useState({ nombre: '', apellido: '', correo: '', telefono: '', password: '' })
-  const [cobros, setCobros] = useState(COBROS_INICIAL)
-  const [puesto, setPuesto] = useState({ nombre: '', tipoComida: '', direccion: '', ...HORARIO_INICIAL, horario: horarioTexto(HORARIO_INICIAL), latitud: '', longitud: '' })
-  const [acepto, setAcepto] = useState(false)
-  const [error, setError] = useState('')
-  const [enviando, setEnviando] = useState(false)
-  const [fase, setFase] = useState('datos')
-  const confirmado = useRef({ correo: '', token: '' })
-
-  async function enviar(e) {
-    e.preventDefault()
-    setError('')
-    if (!dueno.nombre.trim()) return setError('Escribe tu nombre')
-    if (!dueno.correo.includes('@')) return setError('Escribe un correo válido')
-    if (dueno.password.length < 6) return setError('La contraseña debe tener al menos 6 caracteres')
-    if (!puesto.nombre.trim()) return setError('Escribe el nombre de tu puesto')
-    if (horarioError(puesto)) return setError(horarioError(puesto))
-    if (puesto.latitud === '' || puesto.longitud === '') return setError('Marca en el mapa dónde está tu puesto, así los clientes te encuentran')
-    if (!cobros.efectivo && !aSolicitud(cobros).metodos.length) return setError('Acepta al menos una forma de pago')
-    if (errorCobros(cobros)) return setError(errorCobros(cobros))
-    if (!acepto) return setError('Debes aceptar el aviso de privacidad y los términos')
-    setEnviando(true)
-    try {
-      const correo = dueno.correo.trim()
-      if (correoPorCodigo && confirmado.current.correo !== correo.toLowerCase()) {
-        await enviarCodigo(correo, true)
-        setFase('codigo')
-        setEnviando(false)
-        return
-      }
-      await crear(confirmado.current.token)
-    } catch (err) {
-      setError(err.message)
-      setEnviando(false)
-    }
-  }
-
-  async function crear(token) {
-    await registrarNegocio({
-      propietario: { ...dueno, correo: dueno.correo.trim(), aceptoPrivacidad: true, codigoToken: token || null },
-      negocio: { ...puesto, telefono: dueno.telefono, latitud: Number(puesto.latitud), longitud: Number(puesto.longitud) },
-      cobros: aSolicitud(cobros)
-    })
-    navegar('/negocio', { replace: true })
-  }
-
-  async function alConfirmar(token) {
-    confirmado.current = { correo: dueno.correo.trim().toLowerCase(), token }
-    try {
-      await crear(token)
-    } catch (err) {
-      setFase('datos')
-      setError(err.message)
-      setEnviando(false)
-    }
-  }
-
-  if (fase === 'codigo') {
-    return (
-      <div className="acceso">
-        <div className="acceso-caja">
-          <Cabecera />
-          <PasoCodigo correo={dueno.correo.trim()} alConfirmar={alConfirmar} alVolver={() => setFase('datos')} />
-        </div>
-      </div>
-    )
-  }
-
+function Marcado({ titulo, paso, children }) {
   return (
     <div className="acceso">
       <div className="acceso-caja">
         <Cabecera />
         <div className="centrado">
-          <h1>Registra tu puesto</h1>
-          <p className="sub">Recibe pedidos desde tu celular.</p>
+          <h1>{titulo}</h1>
+          <p className="sub">{paso}</p>
         </div>
-        <form className="tarjeta formulario" onSubmit={enviar}>
+        {children}
+        <p className="sub centrado">
+          ¿Ya tienes puesto? <Link to="/ingresar">Inicia sesión</Link>
+        </p>
+      </div>
+    </div>
+  )
+}
+
+export function RegistroNegocio() {
+  useRolVisual('neutro')
+  const { registrarNegocio, registrarPuestoConCuenta } = useSesion()
+  const navegar = useNavigate()
+  const [fase, setFase] = useState(correoPorCodigo ? 'correo' : 'datos')
+  const [cuenta, setCuenta] = useState(null)
+  const [conGoogle, setConGoogle] = useState(false)
+  const [dueno, setDueno] = useState({ nombre: '', apellido: '', correo: '', telefono: '', password: '' })
+  const [repetida, setRepetida] = useState('')
+  const [cobros, setCobros] = useState(COBROS_INICIAL)
+  const [puesto, setPuesto] = useState({ nombre: '', tipoComida: '', direccion: '', ...HORARIO_INICIAL, horario: horarioTexto(HORARIO_INICIAL), latitud: '', longitud: '' })
+  const [acepto, setAcepto] = useState(false)
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const token = useRef('')
+  const yaExiste = Boolean(cuenta?.existe)
+
+  async function reconocer(nuevoToken, porGoogle) {
+    const datos = await api('/auth/puesto/cuenta', { metodo: 'POST', cuerpo: { codigoToken: nuevoToken } })
+    token.current = nuevoToken
+    setConGoogle(porGoogle)
+    setCuenta(datos)
+    const partes = (datos.nombre || '').trim().split(/\s+/)
+    setDueno((d) => ({
+      ...d,
+      correo: datos.correo,
+      password: '',
+      nombre: d.nombre || partes[0] || '',
+      apellido: d.apellido || partes.slice(1).join(' ')
+    }))
+    setError('')
+    setEnviando(false)
+    if (datos.tienePuesto) setFase('repetido')
+    else if (datos.existe && !datos.conGoogle) setFase('clave')
+    else setFase('datos')
+  }
+
+  useEffect(() => {
+    const respuesta = respuestaDeGoogle()
+    if (!respuesta) return
+    if (respuesta.fallo) {
+      setError(respuesta.fallo)
+      return
+    }
+    setEnviando(true)
+    reconocer(respuesta.token, true).catch((e) => {
+      setError(e.message)
+      setEnviando(false)
+    })
+  }, [])
+
+  function irA(nueva) {
+    setError('')
+    setEnviando(false)
+    setFase(nueva)
+  }
+
+  async function ejecutar(accion) {
+    setError('')
+    setEnviando(true)
+    try {
+      await accion()
+    } catch (err) {
+      setError(err.message)
+      setEnviando(false)
+    }
+  }
+
+  function pedirCodigo(e) {
+    e.preventDefault()
+    setError('')
+    if (!dueno.correo.includes('@')) return setError('Escribe un correo válido')
+    ejecutar(async () => {
+      await enviarCodigo(dueno.correo.trim(), true)
+      irA('codigo')
+    })
+  }
+
+  function comprobarClave(e) {
+    e.preventDefault()
+    setError('')
+    if (!dueno.password) return setError('Escribe tu contraseña')
+    ejecutar(async () => {
+      await api('/auth/login', { metodo: 'POST', cuerpo: { correo: cuenta.correo, password: dueno.password } })
+      irA('datos')
+    })
+  }
+
+  function cambiarClave(e) {
+    e.preventDefault()
+    setError('')
+    if (dueno.password.length < 6) return setError('La contraseña debe tener al menos 6 caracteres')
+    if (dueno.password !== repetida) return setError('Las dos contraseñas no son iguales')
+    ejecutar(async () => {
+      await api('/auth/restablecer', { metodo: 'POST', cuerpo: { accessToken: token.current, nuevaPassword: dueno.password } })
+      irA('datos')
+    })
+  }
+
+  function enviar(e) {
+    e.preventDefault()
+    setError('')
+    if (!yaExiste) {
+      if (!dueno.nombre.trim()) return setError('Escribe tu nombre')
+      if (!dueno.correo.includes('@')) return setError('Escribe un correo válido')
+      if (!conGoogle && dueno.password.length < 6) return setError('La contraseña debe tener al menos 6 caracteres')
+    }
+    if (!puesto.nombre.trim()) return setError('Escribe el nombre de tu puesto')
+    if (horarioError(puesto)) return setError(horarioError(puesto))
+    if (puesto.latitud === '' || puesto.longitud === '') return setError('Marca en el mapa dónde está tu puesto, así los clientes te encuentran')
+    if (!cobros.efectivo && !aSolicitud(cobros).metodos.length) return setError('Acepta al menos una forma de pago')
+    if (errorCobros(cobros)) return setError(errorCobros(cobros))
+    if (!yaExiste && !acepto) return setError('Debes aceptar el aviso de privacidad y los términos')
+
+    const negocio = { ...puesto, telefono: yaExiste ? '' : dueno.telefono, latitud: Number(puesto.latitud), longitud: Number(puesto.longitud) }
+
+    ejecutar(async () => {
+      if (yaExiste) {
+        const usuario = await registrarPuestoConCuenta({
+          codigoToken: token.current,
+          password: cuenta.conGoogle ? null : dueno.password,
+          negocio,
+          cobros: aSolicitud(cobros)
+        })
+        pedirPermisoNotificaciones()
+        guardarVista(usuario.rol === 'NEGOCIO' ? 'puesto' : 'cliente')
+        navegar(usuario.rol === 'NEGOCIO' ? '/negocio' : '/', { replace: true })
+        return
+      }
+      await registrarNegocio({
+        propietario: { ...dueno, correo: dueno.correo.trim(), password: conGoogle ? null : dueno.password, aceptoPrivacidad: true, codigoToken: token.current || null },
+        negocio,
+        cobros: aSolicitud(cobros)
+      })
+      guardarVista('puesto')
+      navegar('/negocio', { replace: true })
+    })
+  }
+
+  if (fase === 'correo') {
+    return (
+      <Marcado titulo="Registra tu puesto" paso="Paso 1 de 3: tu correo">
+        <form className="tarjeta formulario" onSubmit={pedirCodigo}>
           <Error>{error}</Error>
-          <h2>Tus datos</h2>
-          <div className="dos">
-            <div className="campo">
-              <label htmlFor="n-nombre">Nombre</label>
-              <input id="n-nombre" autoComplete="given-name" value={dueno.nombre} onChange={(e) => setDueno({ ...dueno, nombre: e.target.value })} />
-            </div>
-            <div className="campo">
-              <label htmlFor="n-apellido">Apellido</label>
-              <input id="n-apellido" autoComplete="family-name" value={dueno.apellido} onChange={(e) => setDueno({ ...dueno, apellido: e.target.value })} />
-            </div>
-          </div>
           <div className="campo">
             <label htmlFor="n-correo">Correo</label>
-            <input id="n-correo" type="email" autoComplete="email" value={dueno.correo} onChange={(e) => setDueno({ ...dueno, correo: e.target.value })} />
+            <input id="n-correo" type="email" autoComplete="email" placeholder="tucorreo@gmail.com" value={dueno.correo} onChange={(e) => setDueno({ ...dueno, correo: e.target.value })} />
+            <span className="ayuda">Si ya compras aquí, usa el mismo correo.</span>
           </div>
-          <div className="campo">
-            <label htmlFor="n-telefono">Celular</label>
-            <input id="n-telefono" inputMode="tel" autoComplete="tel" value={dueno.telefono} onChange={(e) => setDueno({ ...dueno, telefono: e.target.value })} />
-          </div>
-          <CampoClave id="n-clave" valor={dueno.password} alCambiar={(v) => setDueno({ ...dueno, password: v })} etiqueta="Contraseña (mínimo 6)" nueva />
+          <BotonCarga cargando={enviando}>Enviarme el código</BotonCarga>
+        </form>
+        {googleListo && (
+          <>
+            <div className="separador">o</div>
+            <button type="button" className="boton secundario ancho boton-google" disabled={enviando} onClick={() => irAGoogle('/registro-negocio')}>
+              <span className="marca-g" aria-hidden="true">G</span>
+              Continuar con Google
+            </button>
+          </>
+        )}
+      </Marcado>
+    )
+  }
+
+  if (fase === 'codigo') {
+    return (
+      <Marcado titulo="Registra tu puesto" paso="Paso 1 de 3: confirma tu correo">
+        <PasoCodigo correo={dueno.correo.trim()} alConfirmar={(t) => reconocer(t, false)} alVolver={() => irA('correo')} />
+      </Marcado>
+    )
+  }
+
+  if (fase === 'repetido') {
+    return (
+      <Marcado titulo={`Hola, ${cuenta.nombre}`} paso="Este correo ya tiene un puesto">
+        <div className="tarjeta columna">
+          <div className="aviso info">No hace falta registrarlo otra vez. Ingresa para ver cómo va.</div>
+          <Link to="/ingresar" className="boton principal">Ingresar</Link>
+        </div>
+      </Marcado>
+    )
+  }
+
+  if (fase === 'clave') {
+    return (
+      <Marcado titulo={`Hola, ${cuenta.nombre}`} paso="Paso 2 de 3: ya tienes cuenta de cliente">
+        <form className="tarjeta formulario" onSubmit={comprobarClave}>
+          <Error>{error}</Error>
+          <CampoClave id="n-clave" valor={dueno.password} alCambiar={(v) => setDueno({ ...dueno, password: v })} etiqueta="Tu contraseña de siempre" />
+          <span className="ayuda">Es la misma con la que compras. Servirá para las dos cosas.</span>
+          <BotonCarga cargando={enviando}>Continuar</BotonCarga>
+          <button
+            type="button"
+            className="boton secundario ancho"
+            onClick={() => {
+              setDueno((d) => ({ ...d, password: '' }))
+              setRepetida('')
+              irA('nueva')
+            }}
+          >
+            ¿La olvidaste?
+          </button>
+        </form>
+      </Marcado>
+    )
+  }
+
+  if (fase === 'nueva') {
+    return (
+      <Marcado titulo="Crea una nueva contraseña" paso={`Tu correo ya está confirmado: ${cuenta.correo}`}>
+        <form className="tarjeta formulario" onSubmit={cambiarClave}>
+          <Error>{error}</Error>
+          <CampoClave id="n-nueva" valor={dueno.password} alCambiar={(v) => setDueno({ ...dueno, password: v })} etiqueta="Nueva contraseña (mínimo 6)" nueva />
+          <CampoClave id="n-repetida" valor={repetida} alCambiar={setRepetida} etiqueta="Repítela" nueva />
+          <BotonCarga cargando={enviando}>Guardar y continuar</BotonCarga>
+          <button type="button" className="boton secundario ancho" onClick={() => irA('clave')}>
+            Volver
+          </button>
+        </form>
+      </Marcado>
+    )
+  }
+
+  return (
+    <Marcado titulo={yaExiste ? `Hola, ${cuenta.nombre}` : 'Registra tu puesto'} paso={correoPorCodigo ? 'Paso 3 de 3: los datos de tu puesto' : 'Recibe pedidos desde tu celular.'}>
+      <form className="tarjeta formulario" onSubmit={enviar}>
+        <Error>{error}</Error>
+        {!yaExiste && (
+          <>
+            <h2>Tus datos</h2>
+            <div className="dos">
+              <div className="campo">
+                <label htmlFor="n-nombre">Nombre</label>
+                <input id="n-nombre" autoComplete="given-name" value={dueno.nombre} onChange={(e) => setDueno({ ...dueno, nombre: e.target.value })} />
+              </div>
+              <div className="campo">
+                <label htmlFor="n-apellido">Apellido</label>
+                <input id="n-apellido" autoComplete="family-name" value={dueno.apellido} onChange={(e) => setDueno({ ...dueno, apellido: e.target.value })} />
+              </div>
+            </div>
+            <div className="campo">
+              <label htmlFor="n-correo">Correo</label>
+              <input id="n-correo" type="email" autoComplete="email" readOnly={correoPorCodigo} value={dueno.correo} onChange={(e) => setDueno({ ...dueno, correo: e.target.value })} />
+            </div>
+            <div className="campo">
+              <label htmlFor="n-telefono">Celular</label>
+              <input id="n-telefono" inputMode="tel" autoComplete="tel" value={dueno.telefono} onChange={(e) => setDueno({ ...dueno, telefono: e.target.value })} />
+            </div>
+            {!conGoogle && <CampoClave id="n-clave" valor={dueno.password} alCambiar={(v) => setDueno({ ...dueno, password: v })} etiqueta="Contraseña (mínimo 6)" nueva />}
+          </>
+        )}
 
           <h2>Tu puesto</h2>
           <div className="campo">
@@ -469,14 +637,10 @@ export function RegistroNegocio() {
           <h2>¿Cómo te pagan?</h2>
           <CamposCobros valor={cobros} alCambiar={setCobros} />
 
-          <AvisoPrivacidad acepto={acepto} alCambiar={setAcepto} />
-          <BotonCarga cargando={enviando}>{correoPorCodigo ? 'Continuar' : 'Enviar solicitud'}</BotonCarga>
-        </form>
-        <p className="sub" style={{ textAlign: 'center' }}>
-          ¿Ya tienes cuenta? <Link to="/ingresar">Inicia sesión</Link>
-        </p>
-      </div>
-    </div>
+          {!yaExiste && <AvisoPrivacidad acepto={acepto} alCambiar={setAcepto} />}
+          <BotonCarga cargando={enviando}>Enviar solicitud</BotonCarga>
+      </form>
+    </Marcado>
   )
 }
 

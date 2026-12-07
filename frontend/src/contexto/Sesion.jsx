@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { api, configurarExpiracion, guardarToken, leerToken } from '../api'
 import { quitarPushSilencioso } from '../util/push'
+import { olvidarVista } from '../util/vista'
 
 const SesionContexto = createContext(null)
 
 export function inicioDe(rol) {
   if (rol === 'ADMIN') return '/admin'
-  if (rol === 'NEGOCIO') return '/negocio'
+  if (rol === 'NEGOCIO') return '/elegir'
   return '/'
 }
 
@@ -15,11 +16,13 @@ export function SesionProveedor({ children }) {
   const [cargando, setCargando] = useState(true)
 
   const expirar = useCallback(() => {
+    olvidarVista()
     guardarToken(null)
     setUsuario(null)
   }, [])
 
   const salir = useCallback(() => {
+    olvidarVista()
     setUsuario(null)
     quitarPushSilencioso().finally(() => guardarToken(null))
   }, [])
@@ -67,8 +70,12 @@ export function SesionProveedor({ children }) {
     return entrar(await api('/auth/registro-negocio', { metodo: 'POST', cuerpo: datos }))
   }
 
+  async function registrarPuestoConCuenta(datos) {
+    return entrar(await api('/auth/puesto/existente', { metodo: 'POST', cuerpo: datos }))
+  }
+
   return (
-    <SesionContexto.Provider value={{ usuario, setUsuario, cargando, ingresar, ingresarConGoogle, registrarCliente, registrarNegocio, salir }}>
+    <SesionContexto.Provider value={{ usuario, setUsuario, cargando, ingresar, ingresarConGoogle, registrarCliente, registrarNegocio, registrarPuestoConCuenta, salir }}>
       {children}
     </SesionContexto.Provider>
   )

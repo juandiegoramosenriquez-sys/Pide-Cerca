@@ -1,7 +1,7 @@
 import ListaAvisos from '../../componentes/ListaAvisos'
 import { useNegocio } from './Negocio'
 
-const sinPedido = (n) => !n.pedido
+const sinPedido = (n) => !n.pedido && !n.compra
 
 export default function AvisosNegocio() {
   const { avisosVersion, revisarAvisos } = useNegocio()

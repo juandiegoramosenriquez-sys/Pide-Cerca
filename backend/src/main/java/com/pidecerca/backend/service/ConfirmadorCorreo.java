@@ -20,7 +20,10 @@ public class ConfirmadorCorreo {
         if (!exigir) {
             return;
         }
+        confirmar(correo, codigoToken);
+    }
 
+    public void confirmar(String correo, String codigoToken) {
         String esperado = AuthService.normalizarCorreo(correo);
 
         if (esperado == null || AuthService.texto(codigoToken) == null) {

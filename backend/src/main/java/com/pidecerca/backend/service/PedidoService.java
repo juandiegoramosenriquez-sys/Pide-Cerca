@@ -149,6 +149,11 @@ public class PedidoService {
         Negocio negocio = negocioRepository.findById(request.negocioId())
                 .orElseThrow(() -> ApiException.noEncontrado("Negocio no encontrado"));
 
+        if (negocio.getPropietario() != null && cliente.getId() != null
+                && cliente.getId().equals(negocio.getPropietario().getId())) {
+            throw ApiException.solicitudInvalida("Este es tu puesto. No puedes pedirte a ti mismo");
+        }
+
         if (!Boolean.TRUE.equals(negocio.getActivo()) || !negocio.estaAprobado()) {
             throw ApiException.solicitudInvalida("Este negocio no está disponible");
         }

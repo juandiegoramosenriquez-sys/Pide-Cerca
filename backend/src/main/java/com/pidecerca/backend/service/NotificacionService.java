@@ -31,7 +31,9 @@ public class NotificacionService {
     }
 
     private String rutaDe(Usuario usuario, Pedido pedido) {
-        if (Rol.CLIENTE.equals(usuario.getRol())) {
+        boolean suCompra = pedido != null && pedido.getUsuario() != null && usuario.getId() != null
+                && usuario.getId().equals(pedido.getUsuario().getId());
+        if (suCompra || Rol.CLIENTE.equals(usuario.getRol())) {
             return pedido != null ? "/pedido/" + pedido.getId() : "/avisos";
         }
         if (Rol.NEGOCIO.equals(usuario.getRol())) {
