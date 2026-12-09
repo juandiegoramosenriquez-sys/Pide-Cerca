@@ -27,6 +27,17 @@ function Cabecera() {
   )
 }
 
+function LogoGoogle() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.7 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M47 24.5c0-1.6-.2-3.1-.4-4.5H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8C44 38 47 31.8 47 24.5z" />
+      <path fill="#FBBC05" d="M10.4 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8z" />
+      <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.2 1.5-5 2.3-8.4 2.3-6.3 0-11.7-4.1-13.6-9.9l-7.8 6C6.5 42.6 14.6 48 24 48z" />
+    </svg>
+  )
+}
+
 function BotonGoogle() {
   const { ingresarConGoogle } = useSesion()
   const navegar = useNavigate()
@@ -53,7 +64,7 @@ function BotonGoogle() {
   return (
     <div className="columna" style={{ gap: 8 }}>
       <button type="button" className="boton secundario ancho boton-google" disabled={entrando} onClick={() => (googleListo ? irAGoogle() : setAviso(true))}>
-        <span className="marca-g" aria-hidden="true">G</span>
+        <LogoGoogle />
         {entrando ? 'Entrando…' : 'Continuar con Google'}
       </button>
       {googleListo && <span className="mini" style={{ textAlign: 'center' }}>Al continuar aceptas el <Link to="/privacidad" target="_blank">aviso de privacidad</Link> y los <Link to="/terminos" target="_blank">términos</Link>.</span>}
@@ -63,11 +74,14 @@ function BotonGoogle() {
   )
 }
 
-function CampoClave({ id, valor, alCambiar, etiqueta = 'Contraseña', nueva = false }) {
+function CampoClave({ id, valor, alCambiar, etiqueta = 'Contraseña', nueva = false, extra = null }) {
   const [ver, setVer] = useState(false)
   return (
     <div className="campo">
-      <label htmlFor={id}>{etiqueta}</label>
+      <div className="fila entre">
+        <label htmlFor={id}>{etiqueta}</label>
+        {extra}
+      </div>
       <div style={{ position: 'relative' }}>
         <input
           id={id}
@@ -106,7 +120,7 @@ function PasoCodigo({ correo, alConfirmar, alVolver }) {
   async function confirmar(e) {
     e.preventDefault()
     setError('')
-    if (codigo.replace(/\s+/g, '').length < 6) return setError('Escribe el código completo')
+    if (codigo.length < 6) return setError('Escribe el código completo')
     setEnviando(true)
     try {
       const token = await confirmarCodigo(correo, codigo)
@@ -132,28 +146,36 @@ function PasoCodigo({ correo, alConfirmar, alVolver }) {
   return (
     <form className="tarjeta formulario" onSubmit={confirmar}>
       <h2>Revisa tu correo</h2>
-      <p className="sub">Te enviamos un código de 6 números a <b style={{ overflowWrap: 'anywhere' }}>{correo}</b>. Si no lo ves, mira en spam.</p>
+      <p className="sub">Enviamos un código de 6 números a <b style={{ overflowWrap: 'anywhere' }}>{correo}</b>. Si no lo ves, mira en spam.</p>
       <Error>{error}</Error>
       {aviso && <div className="aviso info">{aviso}</div>}
       <div className="campo">
         <label htmlFor="codigo">Código</label>
-        <input
-          id="codigo"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={8}
-          value={codigo}
-          onChange={(e) => setCodigo(e.target.value.replace(/[^0-9 ]/g, ''))}
-          style={{ fontSize: 26, letterSpacing: 6, textAlign: 'center' }}
-        />
+        <div className="codigo-casillas">
+          {Array.from({ length: 6 }, (_, i) => (
+            <span key={i} className={'codigo-caja' + (i === Math.min(codigo.length, 5) ? ' activa' : '')} aria-hidden="true">
+              {codigo[i] || ''}
+            </span>
+          ))}
+          <input
+            id="codigo"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            autoFocus
+            value={codigo}
+            onChange={(e) => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 6))}
+          />
+        </div>
       </div>
       <BotonCarga cargando={enviando}>Confirmar</BotonCarga>
-      <button type="button" className="boton secundario ancho" disabled={espera > 0} onClick={reenviar}>
-        {espera > 0 ? `Enviar otro código en ${espera} s` : 'Enviar otro código'}
-      </button>
-      <button type="button" className="boton secundario ancho" onClick={alVolver}>
-        Cambiar mi correo
-      </button>
+      <div className="fila entre">
+        <button type="button" className="enlace" disabled={espera > 0} onClick={reenviar}>
+          {espera > 0 ? `Reenviar en ${espera} s` : 'Reenviar código'}
+        </button>
+        <button type="button" className="enlace" onClick={alVolver}>
+          Cambiar correo
+        </button>
+      </div>
     </form>
   )
 }
@@ -338,15 +360,26 @@ export function RegistroCliente() {
   )
 }
 
-function Marcado({ titulo, paso, children }) {
+const ETAPAS = ['Correo', 'Acceso', 'Puesto']
+
+function Marcado({ titulo, sub, etapa = null, children }) {
   return (
     <div className="acceso">
       <div className="acceso-caja">
         <Cabecera />
         <div className="centrado">
           <h1>{titulo}</h1>
-          <p className="sub">{paso}</p>
+          <p className="sub">{sub}</p>
         </div>
+        {etapa !== null && (
+          <ol className="etapas">
+            {ETAPAS.map((nombre, i) => (
+              <li key={nombre} className={i < etapa ? 'hecho' : i === etapa ? 'actual' : ''} aria-current={i === etapa ? 'step' : undefined}>
+                {nombre}
+              </li>
+            ))}
+          </ol>
+        )}
         {children}
         <p className="sub centrado">
           ¿Ya tienes puesto? <Link to="/ingresar">Inicia sesión</Link>
@@ -497,21 +530,21 @@ export function RegistroNegocio() {
 
   if (fase === 'correo') {
     return (
-      <Marcado titulo="Registra tu puesto" paso="Paso 1 de 3: tu correo">
+      <Marcado titulo="Registra tu puesto" sub="Recibe pedidos desde tu celular" etapa={0}>
         <form className="tarjeta formulario" onSubmit={pedirCodigo}>
           <Error>{error}</Error>
           <div className="campo">
-            <label htmlFor="n-correo">Correo</label>
+            <label htmlFor="n-correo">Correo electrónico</label>
             <input id="n-correo" type="email" autoComplete="email" placeholder="tucorreo@gmail.com" value={dueno.correo} onChange={(e) => setDueno({ ...dueno, correo: e.target.value })} />
             <span className="ayuda">Si ya compras aquí, usa el mismo correo.</span>
           </div>
-          <BotonCarga cargando={enviando}>Enviarme el código</BotonCarga>
+          <BotonCarga cargando={enviando}>Continuar</BotonCarga>
         </form>
         {googleListo && (
           <>
             <div className="separador">o</div>
             <button type="button" className="boton secundario ancho boton-google" disabled={enviando} onClick={() => irAGoogle('/registro-negocio')}>
-              <span className="marca-g" aria-hidden="true">G</span>
+              <LogoGoogle />
               Continuar con Google
             </button>
           </>
@@ -522,7 +555,7 @@ export function RegistroNegocio() {
 
   if (fase === 'codigo') {
     return (
-      <Marcado titulo="Registra tu puesto" paso="Paso 1 de 3: confirma tu correo">
+      <Marcado titulo="Registra tu puesto" sub="Confirma tu correo" etapa={0}>
         <PasoCodigo correo={dueno.correo.trim()} alConfirmar={(t) => reconocer(t, false)} alVolver={() => irA('correo')} />
       </Marcado>
     )
@@ -530,7 +563,7 @@ export function RegistroNegocio() {
 
   if (fase === 'repetido') {
     return (
-      <Marcado titulo={`Hola, ${cuenta.nombre}`} paso="Este correo ya tiene un puesto">
+      <Marcado titulo={`Hola, ${cuenta.nombre}`} sub="Este correo ya tiene un puesto">
         <div className="tarjeta columna">
           <div className="aviso info">No hace falta registrarlo otra vez. Ingresa para ver cómo va.</div>
           <Link to="/ingresar" className="boton principal">Ingresar</Link>
@@ -541,23 +574,29 @@ export function RegistroNegocio() {
 
   if (fase === 'clave') {
     return (
-      <Marcado titulo={`Hola, ${cuenta.nombre}`} paso="Paso 2 de 3: ya tienes cuenta de cliente">
+      <Marcado titulo={`Hola, ${cuenta.nombre}`} sub="Ya tienes una cuenta de cliente" etapa={1}>
         <form className="tarjeta formulario" onSubmit={comprobarClave}>
           <Error>{error}</Error>
-          <CampoClave id="n-clave" valor={dueno.password} alCambiar={(v) => setDueno({ ...dueno, password: v })} etiqueta="Tu contraseña de siempre" />
-          <span className="ayuda">Es la misma con la que compras. Servirá para las dos cosas.</span>
+          <CampoClave
+            id="n-clave"
+            valor={dueno.password}
+            alCambiar={(v) => setDueno({ ...dueno, password: v })}
+            extra={
+              <button
+                type="button"
+                className="enlace"
+                onClick={() => {
+                  setDueno((d) => ({ ...d, password: '' }))
+                  setRepetida('')
+                  irA('nueva')
+                }}
+              >
+                ¿La olvidaste?
+              </button>
+            }
+          />
+          <span className="ayuda">Usarás la misma para comprar y para tu puesto.</span>
           <BotonCarga cargando={enviando}>Continuar</BotonCarga>
-          <button
-            type="button"
-            className="boton secundario ancho"
-            onClick={() => {
-              setDueno((d) => ({ ...d, password: '' }))
-              setRepetida('')
-              irA('nueva')
-            }}
-          >
-            ¿La olvidaste?
-          </button>
         </form>
       </Marcado>
     )
@@ -565,11 +604,11 @@ export function RegistroNegocio() {
 
   if (fase === 'nueva') {
     return (
-      <Marcado titulo="Crea una nueva contraseña" paso={`Tu correo ya está confirmado: ${cuenta.correo}`}>
+      <Marcado titulo="Crea una nueva contraseña" sub={`Tu correo ya está confirmado: ${cuenta.correo}`} etapa={1}>
         <form className="tarjeta formulario" onSubmit={cambiarClave}>
           <Error>{error}</Error>
           <CampoClave id="n-nueva" valor={dueno.password} alCambiar={(v) => setDueno({ ...dueno, password: v })} etiqueta="Nueva contraseña (mínimo 6)" nueva />
-          <CampoClave id="n-repetida" valor={repetida} alCambiar={setRepetida} etiqueta="Repítela" nueva />
+          <CampoClave id="n-repetida" valor={repetida} alCambiar={setRepetida} etiqueta="Repite la contraseña" nueva />
           <BotonCarga cargando={enviando}>Guardar y continuar</BotonCarga>
           <button type="button" className="boton secundario ancho" onClick={() => irA('clave')}>
             Volver
@@ -580,11 +619,11 @@ export function RegistroNegocio() {
   }
 
   return (
-    <Marcado titulo={yaExiste ? `Hola, ${cuenta.nombre}` : 'Registra tu puesto'} paso={correoPorCodigo ? 'Paso 3 de 3: los datos de tu puesto' : 'Recibe pedidos desde tu celular.'}>
-      <form className="tarjeta formulario" onSubmit={enviar}>
+    <Marcado titulo={yaExiste ? `Hola, ${cuenta.nombre}` : 'Registra tu puesto'} sub={correoPorCodigo ? 'Completa los datos de tu puesto' : 'Recibe pedidos desde tu celular'} etapa={correoPorCodigo ? 2 : null}>
+      <form className="formulario" onSubmit={enviar}>
         <Error>{error}</Error>
         {!yaExiste && (
-          <>
+          <section className="tarjeta formulario">
             <h2>Tus datos</h2>
             <div className="dos">
               <div className="campo">
@@ -605,9 +644,10 @@ export function RegistroNegocio() {
               <input id="n-telefono" inputMode="tel" autoComplete="tel" value={dueno.telefono} onChange={(e) => setDueno({ ...dueno, telefono: e.target.value })} />
             </div>
             {!conGoogle && <CampoClave id="n-clave" valor={dueno.password} alCambiar={(v) => setDueno({ ...dueno, password: v })} etiqueta="Contraseña (mínimo 6)" nueva />}
-          </>
+          </section>
         )}
 
+        <section className="tarjeta formulario">
           <h2>Tu puesto</h2>
           <div className="campo">
             <label htmlFor="n-puesto">Nombre del puesto</label>
@@ -617,6 +657,10 @@ export function RegistroNegocio() {
             <label htmlFor="n-tipo">¿Qué vendes?</label>
             <input id="n-tipo" placeholder="Salchipapas, hamburguesas, anticuchos…" value={puesto.tipoComida} onChange={(e) => setPuesto({ ...puesto, tipoComida: e.target.value })} />
           </div>
+        </section>
+
+        <section className="tarjeta formulario">
+          <h2>Ubicación</h2>
           <div className="campo">
             <label>¿Dónde está tu puesto?</label>
             <SelectorUbicacion
@@ -630,12 +674,17 @@ export function RegistroNegocio() {
             <input id="n-direccion" placeholder="Av. Abancay 410, frente al parque" value={puesto.direccion} onChange={(e) => setPuesto({ ...puesto, direccion: e.target.value })} />
             <span className="ayuda">Puedes agregar una referencia.</span>
           </div>
-          <div className="campo">
-            <label>Horario</label>
-            <SelectorHorario valor={puesto} alCambiar={(h) => setPuesto((p) => ({ ...p, ...h }))} />
-          </div>
+        </section>
+
+        <section className="tarjeta formulario">
+          <h2>Horario</h2>
+          <SelectorHorario valor={puesto} alCambiar={(h) => setPuesto((p) => ({ ...p, ...h }))} />
+        </section>
+
+        <section className="tarjeta formulario">
           <h2>¿Cómo te pagan?</h2>
           <CamposCobros valor={cobros} alCambiar={setCobros} />
+        </section>
 
           {!yaExiste && <AvisoPrivacidad acepto={acepto} alCambiar={setAcepto} />}
           <BotonCarga cargando={enviando}>Enviar solicitud</BotonCarga>

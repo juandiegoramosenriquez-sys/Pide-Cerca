@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { Loader2, X } from 'lucide-react'
 import { ESTADOS } from '../util/formato'
 
@@ -45,7 +46,7 @@ export function Modal({ titulo, alCerrar, children }) {
     return () => window.removeEventListener('keydown', tecla)
   }, [alCerrar])
 
-  return (
+  return createPortal(
     <div className="fondo-modal" onMouseDown={(e) => e.target === e.currentTarget && alCerrar()}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={titulo}>
         <div className="fila entre">
@@ -56,7 +57,8 @@ export function Modal({ titulo, alCerrar, children }) {
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 

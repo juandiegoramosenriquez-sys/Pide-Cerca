@@ -1,4 +1,4 @@
-const CACHE = 'pidecerca-v2'
+const CACHE = 'pidecerca-v3'
 const BASE = ['/', '/manifest.webmanifest', '/icono-192.png', '/icono-512.png']
 
 self.addEventListener('install', (evento) => {

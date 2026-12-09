@@ -2270,20 +2270,6 @@ h3,
   gap: 10px;
 }
 
-.boton-google .marca-g {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1px solid var(--borde);
-  background: var(--tarj);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 600;
-  color: #4285F4;
-}
-
 .acceso-pie {
   border-top: 1px solid var(--borde);
   padding-top: 16px;
@@ -3684,3 +3670,95 @@ p,
     text-wrap: balance;
   }
 }
+
+.etapas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etapas li {
+  text-align: center;
+  font-size: 13px;
+  color: var(--t3);
+}
+
+.etapas li::before {
+  content: '';
+  display: block;
+  height: 4px;
+  margin-bottom: 8px;
+  border-radius: 2px;
+  background: var(--borde-fuerte);
+}
+
+.etapas li.hecho::before {
+  background: var(--urgente);
+}
+
+.etapas li.actual {
+  color: var(--t1);
+  font-weight: 600;
+}
+
+.etapas li.actual::before {
+  background: var(--acento);
+}
+
+.codigo-casillas {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.codigo-caja {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 12px;
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.codigo-casillas:focus-within .codigo-caja.activa {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--acento) 30%, transparent);
+}
+
+.campo .codigo-casillas input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.enlace {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--t1);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.enlace:disabled {
+  color: var(--t3);
+  text-decoration: none;
+  cursor: default;
+}
+
+.campo .fila .enlace {
+  min-height: 28px;
+}
+

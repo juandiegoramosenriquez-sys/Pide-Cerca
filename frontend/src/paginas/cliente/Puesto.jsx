@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CalendarClock, Clock, Heart, MapPin, Navigation, Plus, Star, X } from 'lucide-react'
@@ -281,13 +282,14 @@ export default function Puesto() {
           </div>
         </Modal>
       )}
-      {ver && (
+      {ver && createPortal(
         <div className="visor" role="dialog" aria-modal="true" aria-label="Foto" onClick={() => setVer(null)}>
           <img src={ver} alt="" />
           <button type="button" className="visor-cerrar" onClick={() => setVer(null)} aria-label="Cerrar">
             <X size={24} />
           </button>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   )
