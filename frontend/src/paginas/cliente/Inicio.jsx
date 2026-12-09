@@ -12,7 +12,7 @@ import PedidoEnCurso from '../../componentes/PedidoEnCurso'
 import EstadoSolicitud from '../../componentes/EstadoSolicitud'
 import { useCliente } from './Cliente'
 
-const CENTRO_LIMA = { lat: -12.0464, lng: -77.0428, nombre: 'Centro de Lima' }
+const CENTRO_LIMA = { lat: -12.0464, lng: -77.0428, nombre: 'Centro de Lima', porDefecto: true }
 
 const RADIOS = [
   { valor: 500, texto: '500 m' },
@@ -54,7 +54,7 @@ export default function Inicio() {
   const [grupo, setGrupo] = useState('abiertos')
 
   useEffect(() => {
-    if (punto.nombre !== 'Mi ubicación') return
+    if (punto.nombre !== 'Mi ubicación' && !punto.porDefecto) return
     pedirGps()
       .then((u) => elegirPunto({ ...u, nombre: 'Mi ubicación' }))
       .catch(() => {})
@@ -133,11 +133,12 @@ export default function Inicio() {
 
   const visibles = (negocios || []).filter((n) => !soloFavoritos || favoritos.includes(n.id)).sort((a, b) => Number(Boolean(b.abierto)) - Number(Boolean(a.abierto)))
   const esGps = punto.nombre === 'Mi ubicación'
+  const sinUbicacion = Boolean(punto.porDefecto)
   const abiertos = visibles.filter((n) => n.abierto)
   const cerrados = visibles.filter((n) => !n.abierto)
   const lista = grupo === 'abiertos' ? abiertos : cerrados
   const textoRadio = RADIOS.find((r) => r.valor === radio)?.texto
-  const lugar = `${esGps ? 'Cerca de ti' : punto.nombre}${radio ? ' · ' + textoRadio : ''}`
+  const lugar = `${sinUbicacion ? 'Activa tu ubicación' : esGps ? 'Cerca de ti' : punto.nombre}${radio ? ' · ' + textoRadio : ''}`
 
   return (
     <>
@@ -147,6 +148,15 @@ export default function Inicio() {
 
       <PedidoEnCurso />
 
+      {sinUbicacion && (
+        <div className="aviso info columna" style={{ gap: 10 }}>
+          <span>Activa tu ubicación para ver qué tan cerca está cada puesto.</span>
+          <button type="button" className="boton secundario" onClick={usarGps} disabled={usandoGps}>
+            {usandoGps ? <Loader2 className="giro" size={20} /> : <Crosshair size={20} />}
+            Activar mi ubicación
+          </button>
+        </div>
+      )}
 
       <div className="busqueda-compacta">
         <button type="button" className="busqueda-boton" onClick={() => setBuscando(true)}>
@@ -191,7 +201,7 @@ export default function Inicio() {
         <>
           {vista === 'mapa' && (
             <div className="mapa-borde">
-              <Mapa puestos={lista} yo={punto} radio={radio} alto={360} alElegir={(n) => navegar(`/puesto/${n.id}`)} />
+              <Mapa puestos={lista} yo={sinUbicacion ? null : punto} radio={radio} alto={360} alElegir={(n) => navegar(`/puesto/${n.id}`)} />
             </div>
           )}
 
@@ -214,7 +224,7 @@ export default function Inicio() {
           ) : (
             <div className={'lista puestos' + (grupo === 'cerrados' ? ' cerrados' : '')}>
               {lista.map((n) => (
-                <TarjetaPuesto key={n.id} negocio={n} favorito={favoritos.includes(n.id)} lejos={esGps && n.distanciaMetros > ajustes.distanciaMaximaMetros} alElegir={() => navegar(`/puesto/${n.id}`)} />
+                <TarjetaPuesto key={n.id} negocio={n} favorito={favoritos.includes(n.id)} sinUbicacion={sinUbicacion} lejos={esGps && n.distanciaMetros > ajustes.distanciaMaximaMetros} alElegir={() => navegar(`/puesto/${n.id}`)} />
               ))}
             </div>
           )}
@@ -278,7 +288,7 @@ export default function Inicio() {
   )
 }
 
-function TarjetaPuesto({ negocio: n, alElegir, lejos, favorito }) {
+function TarjetaPuesto({ negocio: n, alElegir, lejos, favorito, sinUbicacion }) {
   return (
     <button className="tarjeta tocable fila tarjeta-puesto" onClick={alElegir}>
       <Foto src={n.imagen} tamano={64} radio={12} texto={iniciales(n.nombre)} />
@@ -301,9 +311,9 @@ function TarjetaPuesto({ negocio: n, alElegir, lejos, favorito }) {
           n.direccion && <span className="mini">{n.direccion}</span>
         )}
       </span>
-      {distancia(n.distanciaMetros) && (
+      {!sinUbicacion && distancia(n.distanciaMetros) && (
         <span className="puesto-distancia">
-          {aPie(n.distanciaMetros)}
+          {lejos ? distancia(n.distanciaMetros) : aPie(n.distanciaMetros)}
           <small>{lejos ? 'Muy lejos' : `a pie · ${distancia(n.distanciaMetros)}`}</small>
         </span>
       )}
