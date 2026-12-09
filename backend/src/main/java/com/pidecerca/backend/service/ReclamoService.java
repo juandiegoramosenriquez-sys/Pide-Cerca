@@ -22,8 +22,10 @@ public class ReclamoService {
     private final ReclamoRepository reclamoRepository;
     private final NotificacionService notificacionService;
     private final AjustesService ajustesService;
+    private final AvisoCorreoService avisoCorreoService;
 
-    public ReclamoService(ReclamoRepository reclamoRepository, NotificacionService notificacionService, AjustesService ajustesService) {
+    public ReclamoService(ReclamoRepository reclamoRepository, NotificacionService notificacionService, AjustesService ajustesService, AvisoCorreoService avisoCorreoService) {
+        this.avisoCorreoService = avisoCorreoService;
         this.ajustesService = ajustesService;
         this.reclamoRepository = reclamoRepository;
         this.notificacionService = notificacionService;
@@ -59,7 +61,9 @@ public class ReclamoService {
         reclamo.setEstado(Reclamo.ABIERTO);
         reclamo.setFecha(LocalDateTime.now(ZONA));
 
-        return reclamoRepository.save(reclamo);
+        Reclamo guardado = reclamoRepository.save(reclamo);
+        avisoCorreoService.nuevoReclamo(guardado);
+        return guardado;
     }
 
     public List<Reclamo> mios(Usuario usuario) {
@@ -85,6 +89,8 @@ public class ReclamoService {
 
         notificacionService.crear(guardado.getUsuario(), null, "Respondimos tu reclamo",
                 texto == null ? "Tu reclamo fue marcado como resuelto" : texto);
+
+        avisoCorreoService.reclamoRespondido(guardado);
 
         return guardado;
     }

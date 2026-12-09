@@ -11,6 +11,7 @@ import com.pidecerca.backend.repository.PedidoRepository;
 import com.pidecerca.backend.repository.ProductoRepository;
 import com.pidecerca.backend.repository.UsuarioRepository;
 import com.pidecerca.backend.service.AuthService;
+import com.pidecerca.backend.service.AvisoCorreoService;
 import com.pidecerca.backend.service.AvisoFavoritoService;
 import com.pidecerca.backend.service.NegocioService;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,7 +41,7 @@ class CierreConPedidosTest {
         CalificacionRepository calificaciones = mock(CalificacionRepository.class);
         servicio = new NegocioService(negocios, mock(UsuarioRepository.class), pedidos,
                 mock(ProductoRepository.class), mock(AuthService.class), calificaciones,
-                mock(AvisoFavoritoService.class));
+                mock(AvisoFavoritoService.class), mock(AvisoCorreoService.class));
 
         negocio = new Negocio();
         negocio.setActivo(true);

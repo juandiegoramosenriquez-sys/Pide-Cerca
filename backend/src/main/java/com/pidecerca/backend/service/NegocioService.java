@@ -46,6 +46,7 @@ public class NegocioService {
 
     private static final ZoneId ZONA = ZoneId.of("America/Lima");
     private final AvisoFavoritoService avisoFavoritoService;
+    private final AvisoCorreoService avisoCorreoService;
 
     public NegocioService(
             NegocioRepository negocioRepository,
@@ -54,8 +55,10 @@ public class NegocioService {
             ProductoRepository productoRepository,
             AuthService authService,
             CalificacionRepository calificacionRepository,
-            AvisoFavoritoService avisoFavoritoService) {
+            AvisoFavoritoService avisoFavoritoService,
+            AvisoCorreoService avisoCorreoService) {
         this.avisoFavoritoService = avisoFavoritoService;
+        this.avisoCorreoService = avisoCorreoService;
 
         this.calificacionRepository = calificacionRepository;
         this.negocioRepository = negocioRepository;
@@ -209,7 +212,9 @@ public class NegocioService {
         negocio.setEstadoAprobacion(EstadoAprobacion.PENDIENTE);
         negocio.setFechaSolicitud(LocalDateTime.now());
 
-        return negocioRepository.save(negocio);
+        Negocio guardado = negocioRepository.save(negocio);
+        avisoCorreoService.nuevaSolicitud(guardado);
+        return guardado;
     }
 
     @Transactional
@@ -244,7 +249,9 @@ public class NegocioService {
         negocio.setEstadoAprobacion(EstadoAprobacion.PENDIENTE);
         negocio.setFechaSolicitud(LocalDateTime.now());
 
-        return negocioRepository.save(negocio);
+        Negocio guardado = negocioRepository.save(negocio);
+        avisoCorreoService.nuevaSolicitud(guardado);
+        return guardado;
     }
 
     public List<Negocio> listarSolicitudes() {
@@ -270,7 +277,9 @@ public class NegocioService {
             usuarioRepository.save(propietario);
         }
 
-        return negocioRepository.save(negocio);
+        Negocio guardado = negocioRepository.save(negocio);
+        avisoCorreoService.puestoAprobado(guardado);
+        return guardado;
     }
 
     public Negocio verificarCobros(Long id, boolean verificado) {
@@ -312,7 +321,9 @@ public class NegocioService {
         negocio.setMotivoRechazo(razon == null ? "No cumple los requisitos de la plataforma" : razon);
         negocio.setAbierto(false);
 
-        return negocioRepository.save(negocio);
+        Negocio guardado = negocioRepository.save(negocio);
+        avisoCorreoService.puestoRechazado(guardado);
+        return guardado;
     }
 
     @Transactional
