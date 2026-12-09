@@ -6,6 +6,7 @@ import { Eye, EyeOff, Store } from 'lucide-react'
 import { inicioDe, useSesion } from '../../contexto/Sesion'
 import { useRolVisual } from '../../contexto/Tema'
 import { BotonTema } from '../../componentes/Marco'
+import BotonInstalar from '../../componentes/BotonInstalar'
 import CamposCobros, { COBROS_INICIAL, aSolicitud, errorCobros } from '../../componentes/CamposCobros'
 import SelectorUbicacion from '../../componentes/SelectorUbicacion'
 import { BotonCarga, Error } from '../../componentes/Ui'
@@ -238,6 +239,7 @@ export function Ingresar() {
         <p className="sub centrado">
           ¿No tienes cuenta? <Link to="/registro">Regístrate gratis</Link>
         </p>
+        <BotonInstalar />
         <div className="separador">o</div>
         <BotonGoogle />
         <div className="acceso-pie">
@@ -531,6 +533,7 @@ export function RegistroNegocio() {
   if (fase === 'correo') {
     return (
       <Marcado titulo="Registra tu puesto" sub="Recibe pedidos desde tu celular" etapa={0}>
+        <p className="aviso info">Gratis durante el lanzamiento de la web.</p>
         <form className="tarjeta formulario" onSubmit={pedirCodigo}>
           <Error>{error}</Error>
           <div className="campo">
@@ -621,6 +624,7 @@ export function RegistroNegocio() {
   return (
     <Marcado titulo={yaExiste ? `Hola, ${cuenta.nombre}` : 'Registra tu puesto'} sub={correoPorCodigo ? 'Completa los datos de tu puesto' : 'Recibe pedidos desde tu celular'} etapa={correoPorCodigo ? 2 : null}>
       <form className="formulario" onSubmit={enviar}>
+        <p className="aviso info">Gratis durante el lanzamiento de la web.</p>
         <Error>{error}</Error>
         {!yaExiste && (
           <section className="tarjeta formulario">

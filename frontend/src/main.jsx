@@ -8,6 +8,7 @@ import { AvisoProveedor } from './contexto/Aviso'
 import { SesionProveedor } from './contexto/Sesion'
 import { TemaProveedor } from './contexto/Tema'
 import './estilos.css'
+import './util/instalar'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
